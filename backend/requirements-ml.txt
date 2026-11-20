@@ -1,0 +1,2 @@
+# Настоящие смысловые эмбеддинги (ONNX, без torch). Нужны при EMBEDDER=fastembed
+fastembed>=0.4

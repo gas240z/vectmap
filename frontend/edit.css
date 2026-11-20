@@ -1,0 +1,120 @@
+/* LTC Lab: qovluqlar, oxuyucu/redaktor, əlavə et, kompakt əməliyyatlar, tələbə rejimi, qeyd/budaq nişanları */
+
+/* ---- sol panel: dərs qovluqları ---- */
+#lf{margin-top:14px}
+#lf-list{display:flex;flex-direction:column;gap:3px;margin-top:6px;max-height:34vh;overflow:auto;scrollbar-width:thin}
+.fd{display:flex;align-items:center;gap:7px;width:100%;text-align:left;font:inherit;font-size:11.5px;color:var(--t1);background:none;border:1px solid transparent;border-radius:7px;padding:6px 8px;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.fd:hover{background:var(--yg1);border-color:var(--ybd);color:var(--y);transform:translateX(2px)}
+.fd .fi{font-size:13px}.fd .ft{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd em{font-style:normal;font-size:10px;color:var(--dim);border:1px solid var(--l2);border-radius:9px;padding:0 6px}
+
+/* ---- kart: kompakt əməliyyatlar ən aşağıda ---- */
+.aiq.compact{margin:18px 0 4px;padding-top:12px;border-top:1px solid var(--l1b)}
+.aiq.compact .aiq-g{gap:5px;margin-top:6px}
+.aiq.compact .aiq-g button{flex-direction:row;align-items:center;gap:6px;padding:6px 8px;font-size:10.5px;font-weight:500;line-height:1.25;border-radius:7px;box-shadow:none;opacity:.92}
+.aiq.compact .aiq-g button b{font-size:13px;flex:none}
+.tact{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}
+.tb{font:inherit;font-size:11px;padding:6px 10px;border:1px solid var(--l3);border-radius:7px;background:var(--panel2);color:var(--fg);cursor:pointer}
+.tb:hover{border-color:var(--ybd);color:var(--y)}.tb.red:hover{border-color:var(--er);color:var(--er)}
+.rdbtn{display:block;margin:8px 0;font:inherit;font-size:12px;padding:8px 12px;border:1px solid var(--ybd);border-radius:8px;background:var(--yg1);color:var(--y);cursor:pointer}
+.rdbtn:hover{background:var(--yg2)}
+.xrel{margin-left:auto;font:inherit;font-size:11px;border:0;background:none;color:var(--dim);cursor:pointer;padding:0 4px}.xrel:hover{color:var(--er)}
+.nb:has(.xrel){grid-template-columns:104px 1fr auto}
+.nb.nt .rs{display:block;color:var(--dim);margin-top:2px}
+
+/* ---- cq: boş çatda 4 sürətli düymə ---- */
+.cq-g{display:contents}
+#aquick .cq{min-width:0;display:flex;gap:8px;align-items:flex-start;font:inherit;font-size:11.5px;line-height:1.35;text-align:left;padding:9px 10px;border:1px solid var(--l3);border-radius:9px;background:var(--panel2);color:var(--fg);cursor:pointer}
+#aquick .cq b{font-size:16px;flex:none}#aquick .cq:hover{border-color:var(--ybd);background:var(--yg1);transform:translateY(-1px)}
+
+/* ---- modal: oxuyucu / redaktor / əlavə et ---- */
+.em{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(5,5,6,.66);backdrop-filter:blur(7px);opacity:0;transition:opacity .18s}
+.em.open{opacity:1}
+.em .eb{width:min(880px,94vw);max-height:92vh;overflow:auto;background:var(--panel);color:var(--fg);border:1px solid var(--l3);border-radius:16px;padding:22px 30px 28px;box-shadow:0 30px 90px var(--shd);transform:translateY(10px) scale(.985);transition:transform .22s cubic-bezier(.2,.9,.3,1.2);scrollbar-width:thin}
+.em.open .eb{transform:none}
+.em.add .eb,.em.node .eb{width:min(620px,94vw)}
+.rd-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;position:sticky;top:-22px;background:var(--panel);padding:8px 0;z-index:2}
+.rd-actions{display:flex;gap:8px;align-items:center}
+.eb-btn{font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--l3);border-radius:8px;background:var(--panel2);color:var(--fg);cursor:pointer}
+.eb-btn:hover{border-color:var(--ybd);color:var(--y)}.eb-btn.pri{background:var(--y);color:#050506;border-color:var(--y);font-weight:600}.eb-btn.red:hover{border-color:var(--er);color:var(--er)}
+.eb-btn:disabled{opacity:.5;cursor:default}
+.eb-x{font-size:22px;line-height:1;border:0;background:none;color:var(--dim);cursor:pointer;padding:0 6px}.eb-x:hover{color:var(--fg)}
+.rd-title{font:600 30px/1.2 'Inter Tight',sans-serif;margin:6px 0 10px;letter-spacing:-.01em}
+.rd-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.pill{font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--l3);color:var(--t1)}.pill.soft{color:var(--dim)}
+.pill.mainp{border-color:#6ea8fe;color:#6ea8fe}.pill.mentor{border-color:#f0a35e;color:#f0a35e}
+.rd-sum{color:var(--t2);font-size:14px;line-height:1.6;border-left:3px solid var(--y);padding-left:12px;margin:0 0 18px}
+.rd-body{font-size:14.5px;line-height:1.7}
+.rs-sub{margin:0 0 22px;padding-bottom:6px}
+.rs-sub h3{font:600 19px 'Inter Tight',sans-serif;margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
+.rs-br{margin:10px 0 0 16px;padding:8px 0 4px 14px;border-left:2px solid #6ee7a0}.rs-br h4{margin:0 0 4px;font:600 15px 'Inter Tight',sans-serif;color:#2faa6a}
+.rd-notes{margin-top:22px;padding:14px 16px;border:1px solid #ff9f43;border-radius:12px;background:rgba(255,159,67,.07)}
+.rs-note{margin-top:10px}.rs-note b{color:#e48422}
+.rd-links{margin-top:18px}.chip.lk{display:inline-block;margin:6px 6px 0 0;padding:4px 10px;border:1px solid var(--l3);border-radius:999px;font-size:11.5px;cursor:pointer}.chip.lk:hover{border-color:var(--ybd);color:var(--y)}
+.md p{margin:0 0 .7em}.md pre{background:var(--panel2);padding:10px 12px;border-radius:8px;overflow:auto;font-size:12.5px}.md ul,.md ol{padding-left:1.3em;margin:.2em 0 .8em}
+.rd-loading{padding:40px;text-align:center;color:var(--dim)}
+.ed-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.ef{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.em .fld{width:100%;box-sizing:border-box;background:var(--panel2);color:var(--fg);border:1px solid var(--l3);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;outline:0}
+.em .fld:focus{border-color:var(--ybd)}
+textarea.fld{resize:vertical;line-height:1.5}
+.ed-sec{margin:14px 0 6px}
+.es{border:1px solid var(--l2);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--panel)}
+.es-b{margin:8px 0 0 18px;border-left:2px solid #6ee7a0}.es-note{border-color:#ff9f43}
+.es-h{display:flex;gap:8px;align-items:center;margin-bottom:6px}.es-h .fld{flex:1}
+.es.del{opacity:.4}.es.del .es-n{text-decoration:line-through}
+.ed-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.em-msg{min-height:16px;margin-top:10px;font-size:12px;color:var(--dim)}.em-msg.ok{color:#2faa6a}.em-msg.err{color:var(--er)}
+.ad-par{margin-bottom:10px;line-height:1.5;text-transform:none;letter-spacing:0}
+.ad-chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px;cursor:pointer}
+.ad-ai{margin:8px 0;padding:10px;border:1px dashed var(--l3);border-radius:10px}.ad-cost{margin:8px 0;text-transform:none;letter-spacing:0;font-size:11px}
+.cand{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--l2);border-radius:9px;margin-top:6px;cursor:pointer;font-size:12.5px;line-height:1.45}
+.cand:hover{border-color:var(--ybd)}.cand input{display:none}.cand .cs{font-size:16px;color:var(--y);flex:none}.cand small{color:var(--dim)}
+
+/* ---- tələbə rejimi (?mode=student): yalnız baxış, oxu, axtarış və çat ---- */
+html.student #upl,html.student #uplnav,html.student #nav [data-v="add"],html.student .tact,html.student .xrel,html.student .tonly,html.student #aipill{display:none!important}
+html.student #logo:after{content:"Tələbə rejimi";display:block;margin-top:4px;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--y)}
+
+/* ---- asteroid uçuşu: ayrıca yüngül canvas ---- */
+#asteroid-fx-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99999}
+
+/* ---- imza: sağ-aşağı HUD ---- */
+#sig{position:fixed;right:20px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;pointer-events:none;color:var(--t2);text-transform:none;letter-spacing:.14em;font-size:10px;user-select:none}
+#sig:before{content:"";width:28px;height:1px;background:linear-gradient(90deg,transparent,var(--y))}
+#sig b{font-weight:500;color:var(--y)}
+#sig:after{content:"";width:7px;height:7px;border-right:1px solid var(--y);border-bottom:1px solid var(--y);opacity:.8}
+#chatfab{bottom:50px!important}
+body.chat-open #sig{display:none}
+html[data-theme=light] #sig{color:#3a3a42}
+@media(max-width:900px){#sig{right:14px;bottom:8px}#chatfab{bottom:44px!important}}
+
+/* ---- sol panel: aylar qovluq kimi ---- */
+.cfo.mf{display:flex;align-items:center;gap:8px}
+.cfo.mf .fi{font-size:15px;flex:none}.cfo.mf .ft{flex:1;text-align:left}
+.cfo.mf em{font-style:normal;font-size:10px;white-space:nowrap}
+.cfo.mf:not(.off):hover .fi{transform:translateY(-1px) scale(1.08)}.cfo.mf .fi{transition:transform .15s}
+
+/* ---- ayın qovluğu pəncərəsi ---- */
+.em.month .eb{width:min(760px,94vw)}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;padding:12px 14px;border:1px solid var(--l2);border-radius:12px;background:var(--panel2);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.mrow:hover{border-color:var(--ybd);background:var(--yg1);transform:translateX(2px)}
+.mr-t{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mr-t b{font:600 15px 'Inter Tight',sans-serif}
+.mr-m{display:flex;gap:16px;text-transform:none;letter-spacing:0;font-size:11.5px;grid-column:1}
+.mr-a{grid-column:2;grid-row:1/3;display:flex;gap:8px;align-items:center}
+.yt.sm{font-size:11.5px;padding:5px 10px}
+
+/* ---- kartın başlığı kəsilməsin ---- */
+#right h1.ent-h{font-size:clamp(18px,1.5vw,24px);line-height:1.25;overflow-wrap:anywhere;word-break:break-word;padding-right:48px;margin:6px 0 10px}
+
+/* ---- Google Sans: ay qovluğu və dərs oxu/redaktə pəncərələri ---- */
+.em,.em .eb,.em .eb button,.em .eb input,.em .eb select,.em .eb textarea,.em .eb a,
+.em .eb-btn,.em .pill,.em .mrow,.em .yt,.em .chip,.em .fld{
+  font-family:'Google Sans','Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.em .rd-title{font-family:'Google Sans','Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:700;letter-spacing:-.02em}
+.em .mr-t b,.em .rs-sub h3,.em .rs-br h4{font-family:'Google Sans','Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:600}
+.em .mr-t b{letter-spacing:-.01em}
+.em .eb-btn,.em .yt,.em .pill,.em .mr-m,.em .mr-m span,.em .rd-meta,.em .ef label,.em .em-msg,.em .chip{font-weight:500}
+.em .eb-btn.pri{font-weight:600}
+.em .rd-body,.em .rd-sum,.em .md{font-weight:400}

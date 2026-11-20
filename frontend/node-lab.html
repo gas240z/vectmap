@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NODE-LAB — стили узлов и связей</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050506;--fg:#f2f2f2;--dim:#6f6f75;--y:#f5f500;color-scheme:dark}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter Tight',system-ui,sans-serif}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.dim{color:var(--dim)}.y{color:var(--y)}
+header{position:sticky;top:0;z-index:5;background:#050506ee;border-bottom:1px solid #1c1c20;padding:12px 20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+header b{font-size:15px;letter-spacing:.04em;font-weight:600}
+header label{display:flex;gap:8px;align-items:center;color:#aaa}
+header input[type=range]{width:110px;accent-color:#f5f500}
+header select,header button{background:#0b0b0d;color:#ccc;border:1px solid #2a2a2e;padding:5px 9px;font:inherit;cursor:pointer}
+header input[type=checkbox]{accent-color:#f5f500}
+main{padding:8px 20px 60px;max-width:1500px;margin:0 auto}
+h2{font-size:12px;font-weight:500;margin:26px 0 8px;color:var(--y)}
+canvas{display:block;width:100%}
+.note{font-size:12px;line-height:1.55;color:#7a7a80;max-width:880px;margin:6px 0 0}
+</style></head><body>
+<header>
+  <b>NODE<span class="y">-</span>LAB</b>
+  <span class="m dim">стили узлов и связей · без backend</span>
+  <label class="m"><input id="anim" type="checkbox" checked> анимация</label>
+  <label class="m">масштаб узлов
+    <select id="zoom"><option value="1">×1.0</option><option value="1.6">×1.6</option><option value="2.4">×2.4</option></select></label>
+  <label class="m">глубина (колонка «далеко») <input id="depth" type="range" min="0" max="1" step="0.05" value="0"> <span id="dv">0.00</span></label>
+  <span class="m dim">наведите курсор на узел · клик — «выбран»</span>
+</header>
+<main>
+  <h2 class="m">01 · Узлы: 3 размера, наведение, выбран, далеко</h2>
+  <canvas id="c1"></canvas>
+  <p class="note">Радиусы даны для zoom ×1 при окне ≈1600 px. Свечение — отдельный мягкий слой под узлом (радиус ≈ 2× радиуса узла, спрайт один на цвет). Дальние узлы меньше (до 55%) и тусклее (до 35% альфы).</p>
+  <h2 class="m">02 · Связи: сплошные и пунктир, изгиб 12–25%, хабы, частицы</h2>
+  <canvas id="c2"></canvas>
+  <h2 class="m">03 · Гигантский хаб: радиальный веер, наведение на узел и на ребро</h2>
+  <canvas id="c3"></canvas>
+</main>
+<script src="js/nodestyle.js"></script>
+<script>
+(function(){
+const NS = window.NodeStyle, TAU = Math.PI*2, MONO = NS.MONO, BG = NS.BG;
+const $ = s => document.querySelector(s);
+let seed = 11; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const dpr = Math.min(2, devicePixelRatio || 1);
+let ZOOM = 1, DEPTH = 0, ANIM = true;
+function setup(cv, h) { const w = cv.parentElement.clientWidth; cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; const x = cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); return { cv, x, w, h }; }
+
+// ---------- 01: таблица узлов ----------
+const ROWS = [
+  ['main',     'Основные',     'жёлтые · методы и алгоритмы',  '#f5f500', '6–26 px, свечение 2× радиуса'],
+  ['small',    'Мелкие',       'голубые кольца · конспекты',   '#9fd8e8', '3.5–5 px, обводка 1.5 px'],
+  ['group',    'Группы',       'красно-оранжевые · курсы',     '#ff4b1f', '7–14 px, слабое свечение'],
+  ['hub',      'Хабы',         'фиолетовые · учёные',          '#a78bfa', '3–4 px + кольцо +3 px'],
+  ['giant',    'Гигантские хабы','топ-2…4 узла по связям',     '#a78bfa', '22–28 px, 3 слоя, пульсация ±3%'],
+  ['mid',      'Средние',      'зелёные · вехи',               '#6ee7a0', '10–18 px, мягкое свечение'],
+  ['concept',  'Понятия',      'красные ромбы',                '#ff3b3b', '4–7 px, без свечения'],
+  ['concept',  'Понятия',      'белые ромбы · датасеты',       '#e8e8ea', '4–7 px, без свечения'],
+  ['org',      'Организации',  'синие · инструменты',          '#3b82f6', '8–14 px, лёгкое свечение'],
+  ['inactive', 'Неактивные',   'серые кольца · отфильтрованы', '#8a8a90', '4 px, обводка 1 px, α .7'],
+];
+const COLS = ['мал.', 'сред.', 'круп.', 'hover', 'selected', 'далеко', 'подпись'];
+const T1 = { H: 86 + ROWS.length * 74, left: 250, cw: 120 };
+const cells = []; // для hit-test: {x,y,r,style,hover,sel,row,col,phase}
+let c1;
+function build1() {
+  c1 = setup($('#c1'), T1.H); cells.length = 0;
+  ROWS.forEach((row, ri) => {
+    const style = NS.styleFor(row[0], row[3]);
+    for (let ci = 0; ci < 6; ci++) {
+      const sizeIdx = ci < 3 ? ci : 1;
+      cells.push({ x: T1.left + ci * T1.cw + 40, y: 78 + ri * 74 + 14, r: style.sizes[sizeIdx], style, ci, ri, hover: 0, target: 0, sel: ci === 4, phase: rnd(), far: ci === 5, forceHover: ci === 3 });
+    }
+  });
+}
+function draw1(t, dt) {
+  const { x, w, h } = c1; x.clearRect(0, 0, w, h);
+  x.font = `400 10px ${MONO}`; x.textBaseline = 'middle';
+  COLS.forEach((c, i) => { x.fillStyle = '#6f6f75'; x.fillText(c.toUpperCase(), T1.left + i * T1.cw + 20, 30); });
+  x.strokeStyle = '#1c1c20'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 50.5); x.lineTo(w, 50.5); x.stroke();
+  ROWS.forEach((row, ri) => {
+    const y0 = 78 + ri * 74 + 14;
+    x.fillStyle = '#e2e2e6'; x.font = `500 13px 'Inter Tight',sans-serif`; x.fillText(row[1], 0, y0 - 8);
+    x.fillStyle = '#6f6f75'; x.font = `400 10px ${MONO}`; x.fillText(row[2].toUpperCase(), 0, y0 + 8); x.fillText(row[4].toUpperCase(), 0, y0 + 22);
+    x.strokeStyle = '#121214'; x.beginPath(); x.moveTo(0, y0 + 36.5); x.lineTo(w, y0 + 36.5); x.stroke();
+  });
+  for (const c of cells) {
+    c.target = c.forceHover ? 1 : (c.mouse ? 1 : 0);
+    c.hover += (c.target - c.hover) * Math.min(1, dt / 0.15);   // анимация 150 мс
+    NS.drawNode(x, c.style, c.x, c.y, c.r * ZOOM, { t, phase: c.phase, hover: c.hover, selected: c.sel, depth: c.far ? DEPTH : 1 });
+  }
+  // колонка «подпись»
+  ROWS.forEach((row, ri) => {
+    const y0 = 78 + ri * 74 + 14, st = NS.styleFor(row[0], row[3]);
+    NS.drawNode(x, st, T1.left + 6 * T1.cw + 20, y0, st.sizes[1] * ZOOM, { t, phase: ri * .13 });
+    NS.drawLabels(x, [{ text: ['Нейросеть', 'Конспект', 'Модуль 6', 'Хинтон', 'Трансформер', 'AlexNet', 'Градиент', 'MNIST', 'PyTorch', 'Не в срезе'][ri], x: T1.left + 6 * T1.cw + 20, y: y0, prio: 1 }]);
+  });
+}
+
+// ---------- 02: рёбра ----------
+let c2, E2 = [], P2 = [];
+function build2() {
+  c2 = setup($('#c2'), 330); seed = 5; E2 = []; P2 = [];
+  const w = c2.w, mk = (ax, ay, bx, by, k, color, o) => Object.assign({ ax, ay, bx, by, k, color, alpha: .22, width: .8 }, o);
+  const colors = ['#ff8a1c', '#3b82f6', '#9fd8e8', '#ff3b3b', '#a78bfa', '#f5f500', '#6ee7a0'];
+  // левая зона: подписанные образцы
+  const L = 300;
+  [[.12, false], [.18, false], [.25, false], [.12, true], [.18, true], [.25, true]].forEach(([k, d], i) => {
+    const y = 30 + (i % 3) * 100, x0 = 30 + (i > 2 ? 250 : 0);
+    E2.push(mk(x0, y + 26, x0 + 220, y + 26, k, d ? '#9fd8e8' : '#ff8a1c', { dash: d, alpha: .55, width: 1 }));
+  });
+  // средняя зона: «облако» рёбер со случайными параметрами (25% пунктир, толщина .5–1, альфа .12–.35)
+  const x1 = 560, x2 = 1040;
+  for (let i = 0; i < 90; i++) {
+    const ax = x1 + rnd() * (x2 - x1), ay = 30 + rnd() * 270, ang = rnd() * TAU, len = 60 + rnd() * 200;
+    const bx = Math.max(x1, Math.min(x2, ax + Math.cos(ang) * len)), by = Math.max(20, Math.min(310, ay + Math.sin(ang) * len));
+    const e = mk(ax, ay, bx, by, (.12 + rnd() * .13) * (rnd() < .5 ? -1 : 1), colors[i % colors.length], { alpha: .12 + rnd() * .23, width: .5 + rnd() * .5, dash: rnd() < .25 });
+    E2.push(e); if (i % 6 === 0) P2.push({ e, sp: .12 + rnd() * .12, ph: rnd() });
+  }
+  // правая зона: рёбра хабов (толще, цвет хаба)
+  const hx = w - 170, hy = 165;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 90 + rnd() * 40; E2.push(mk(hx, hy, hx + Math.cos(a) * r, hy + Math.sin(a) * r, (rnd() - .5) * .3, '#a78bfa', { alpha: .3, width: 1.4 })); }
+  c2.hub = { x: hx, y: hy };
+}
+function draw2(t) {
+  const { x, w, h } = c2; x.clearRect(0, 0, w, h);
+  NS.drawEdges(x, E2);
+  for (const p of P2) NS.drawParticle(x, p.e, ((t * p.sp + p.ph) % 1));
+  x.font = `400 10px ${MONO}`; x.fillStyle = '#6f6f75'; x.textBaseline = 'middle';
+  ['СПЛОШНОЕ · ИЗГИБ 12%', 'СПЛОШНОЕ · ИЗГИБ 18%', 'СПЛОШНОЕ · ИЗГИБ 25%'].forEach((s, i) => x.fillText(s, 30, 30 + i * 100));
+  ['ПУНКТИР [3,4] · 12%', 'ПУНКТИР [3,4] · 18%', 'ПУНКТИР [3,4] · 25%'].forEach((s, i) => x.fillText(s, 280, 30 + i * 100));
+  x.fillText('СЛУЧАЙНЫЕ СВЯЗИ · 25% ПУНКТИР · ЧАСТИЦЫ НА ЧАСТИ', 560, 16);
+  x.fillText('РЁБРА ХАБА · ДО 1.4 PX · ЦВЕТ ХАБА', w - 330, 16);
+  NS.drawNode(x, NS.styleFor('hub', '#a78bfa'), c2.hub.x, c2.hub.y, 3.5 * ZOOM, { t });
+  x.fillStyle = '#6f6f75';
+}
+
+// ---------- 03: гигантский хаб + мини-граф ----------
+let c3, G = null, hoverNode = null, hoverEdge = null, mouse3 = { x: -1, y: -1 };
+function build3() {
+  c3 = setup($('#c3'), 560); seed = 23;
+  const w = c3.w, hub = { x: w * .27, y: 290, role: 'giant', color: '#a78bfa', r: 28, name: 'Нейронные сети', phase: .3, deg: 188 };
+  const nodes = [hub], edges = [];
+  const roles = [['small', '#9fd8e8', .62], ['main', '#f5f500', .12], ['concept', '#ff3b3b', .08], ['org', '#3b82f6', .05], ['group', '#ff4b1f', .05], ['hub', '#a78bfa', .05], ['mid', '#6ee7a0', .03]];
+  const pick = () => { let r = rnd(), a = 0; for (const q of roles) { a += q[2]; if (r < a) return q; } return roles[0]; };
+  for (let i = 0; i < 220; i++) {        // 220 лучей из хаба, с лёгким искривлением
+    const ang = rnd() * TAU, dist = 70 + Math.pow(rnd(), .7) * 215, q = pick();
+    const n = { x: hub.x + Math.cos(ang) * dist, y: hub.y + Math.sin(ang) * dist * .9, role: q[0], color: q[1], name: 'Запись ' + (i + 1), phase: rnd(), deg: 1 + (rnd() * 4 | 0), w: rnd() };
+    n.r = NS.radiusFor(q[0], n.w * (q[0] === 'main' ? 1 : .6));
+    nodes.push(n);
+    edges.push({ a: hub, b: n, ax: hub.x, ay: hub.y, bx: n.x, by: n.y, k: (rnd() - .5) * .16, color: '#a78bfa', alpha: .2 + rnd() * .12, width: .5 + rnd() * .5, dash: rnd() < .18, val: (rnd() * 6).toFixed(2) + '%' });
+  }
+  // отдельный кластер справа: второй хаб поменьше и несколько жёлтых с перекрёстными связями
+  const cx = w * .74, cy = 280, others = [];
+  for (let i = 0; i < 46; i++) {
+    const a = rnd() * TAU, d = 30 + rnd() * 190, n = { x: cx + Math.cos(a) * d * 1.5, y: cy + Math.sin(a) * d, role: ['main', 'small', 'group', 'org', 'concept', 'mid'][i % 6], phase: rnd(), name: 'Узел ' + (i + 1), w: rnd(), deg: 2 };
+    n.color = NS.ROLES[n.role].color; if (n.role === 'concept') n.color = i % 2 ? '#ff3b3b' : '#e8e8ea';
+    n.r = NS.radiusFor(n.role, n.w); others.push(n); nodes.push(n);
+  }
+  for (let i = 0; i < 90; i++) {
+    const a = others[rnd() * others.length | 0], b = others[rnd() * others.length | 0]; if (a === b) continue;
+    edges.push({ a, b, ax: a.x, ay: a.y, bx: b.x, by: b.y, k: (.12 + rnd() * .13) * (rnd() < .5 ? -1 : 1), color: ['#ff8a1c', '#3b82f6', '#ff3b3b', '#f5f500'][i % 4], alpha: .18 + rnd() * .15, width: .5 + rnd() * .5, dash: rnd() < .25, val: (rnd() * 9).toFixed(2) + '%' });
+  }
+  G = { nodes, edges, hub, particles: edges.filter((e, i) => i % 7 === 0).map(e => ({ e, sp: .1 + rnd() * .15, ph: rnd() })) };
+}
+function nearestEdge(mx, my) {
+  let best = null, bd = 7;
+  for (const e of G.edges) for (let u = .1; u < 1; u += .1) { const [px, py] = NS.pointOn(e, u), d = Math.hypot(px - mx, py - my); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+function draw3(t, dt) {
+  const { x, w, h } = c3; x.clearRect(0, 0, w, h);
+  const f = hoverNode, nbs = f ? new Set([f]) : null;
+  if (f) G.edges.forEach(e => { if (e.a === f || e.b === f) { nbs.add(e.a); nbs.add(e.b); } });
+  // рёбра: при hover на узел — его связи ярче, остальные до ~15%
+  const list = G.edges.map(e => {
+    const on = !f || e.a === f || e.b === f;
+    return Object.assign({}, e, { alpha: f ? (on ? .9 : e.alpha * .15) : e.alpha, width: f && on ? 1.2 : e.width });
+  });
+  NS.drawEdges(x, list);
+  if (!f) for (const p of G.particles) NS.drawParticle(x, p.e, ((t * p.sp + p.ph) % 1));
+  else for (const e of G.edges) if (e.a === f || e.b === f) NS.drawParticle(x, e, ((t * .3 + e.ax * .01) % 1));
+  const order = G.nodes.slice().sort((a, b) => (a.role === 'giant') - (b.role === 'giant'));
+  const labels = [];
+  for (const n of order) {
+    const st = n === G.hub ? NS.styleFor('giant', '#a78bfa') : NS.styleFor(n.role, n.color);
+    const dim = f && !nbs.has(n) ? .15 : 1;
+    n.hv = (n.hv || 0) + (((n === f) ? 1 : 0) - (n.hv || 0)) * Math.min(1, dt / .15);
+    NS.drawNode(x, st, n.x, n.y, (n === G.hub ? 25 : n.r) * ZOOM, { t, phase: n.phase, alpha: dim, hover: n.hv, selected: n === G.hub && !f });
+    if (n.role === 'main' && n.r > 12 || n === G.hub) labels.push({ text: n.name, x: n.x, y: n.y, r: n.r, prio: n.r + (n === G.hub ? 100 : 0), alpha: dim });
+  }
+  NS.drawLabels(x, labels);
+  if (f && f !== G.hub) NS.drawHoverLabel(x, f.name, f.x, f.y, '#fff');
+  if (hoverEdge && !f) NS.drawEdgeHighlight(x, hoverEdge, hoverEdge.val);
+  x.font = `400 10px ${MONO}`; x.fillStyle = '#6f6f75'; x.textBaseline = 'middle';
+  x.fillText('220 ЛУЧЕЙ ИЗ ХАБА · ПУЛЬСАЦИЯ ±3%, ПЕРИОД 3–4 С', 12, 18);
+  x.fillText('НАВЕДИТЕ НА УЗЕЛ: СВЯЗИ ЯРЧЕ, ОСТАЛЬНОЕ ДО 15% · НА РЕБРО: БЕЛЫЙ ПУНКТИР И ПЛАШКА', w * .48, 18);
+}
+
+// ---------- ввод ----------
+function pos(ev, cv) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+$('#c1').addEventListener('pointermove', ev => { const [mx, my] = pos(ev, $('#c1')); cells.forEach(c => { c.mouse = !c.forceHover && Math.hypot(mx - c.x, my - c.y) < Math.max(14, c.r * ZOOM + 8); }); });
+$('#c1').addEventListener('pointerleave', () => cells.forEach(c => c.mouse = false));
+$('#c1').addEventListener('click', ev => { const [mx, my] = pos(ev, $('#c1')); cells.forEach(c => { if (Math.hypot(mx - c.x, my - c.y) < Math.max(14, c.r * ZOOM + 8) && c.ci < 5) c.sel = !c.sel; }); });
+$('#c3').addEventListener('pointermove', ev => {
+  const [mx, my] = pos(ev, $('#c3')); mouse3 = { x: mx, y: my };
+  let best = null, bd = 1e9;
+  for (const n of G.nodes) { const d = Math.hypot(n.x - mx, n.y - my); if (d < Math.max(8, (n === G.hub ? 28 : n.r) * ZOOM + 4) && d < bd) { bd = d; best = n; } }
+  hoverNode = best; hoverEdge = best ? null : nearestEdge(mx, my);
+  $('#c3').style.cursor = best || hoverEdge ? 'pointer' : 'default';
+});
+$('#c3').addEventListener('pointerleave', () => { hoverNode = null; hoverEdge = null; });
+$('#anim').onchange = e => ANIM = e.target.checked;
+$('#zoom').onchange = e => ZOOM = +e.target.value;
+$('#depth').oninput = e => { DEPTH = +e.target.value; $('#dv').textContent = DEPTH.toFixed(2); };
+
+// ---------- цикл ----------
+let last = performance.now(), T = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; if (ANIM) T += dt;
+  draw1(T, dt); draw2(T); draw3(T, dt);
+  requestAnimationFrame(frame);
+}
+function init() { build1(); build2(); build3(); }
+addEventListener('resize', () => { init(); });
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { init(); requestAnimationFrame(frame); });
+})();
+</script></body></html>

@@ -1,0 +1,23 @@
+/* Светлая тема (уровень Apple / Linear): чистый холодный фон, графитовый текст (WCAG AAA), индиго + янтарь вместо жёлтого.
+   Подключается ПОСЛЕ app.css и agents.css; только переопределяет переменные и пару компонентов. */
+html[data-theme=light]{
+  --bg:#F8FAFC;--g1:#FFFFFF;--g2:#F8FAFC;--g3:#F1F5F9;
+  --panel:rgba(255,255,255,.88);--panel2:#F1F5F9;--hov:#EEF2FF;
+  --fg:#0F172A;--fg2:#020617;--t1:#1E293B;--t2:#334155;--dim:#475569;--dim2:#56657A;
+  --l1:#E2E8F0;--l1b:#E8EDF4;--l2:#D5DDE8;--l3:#C1CCDA;--l4:#94A3B8;
+  --y:#4338CA;--y2:#4F46E5;--ybd:#4F46E5;--yg1:rgba(79,70,229,.07);--yg2:rgba(79,70,229,.13);
+  --ars1:#EEF2FF;--ars2:#E0E7FF;--ars3:#C7D2FE;
+  --er:#B91C1C;--erb:#FCA5A5;--erg:#FEF2F2;
+  --shd:rgba(15,23,42,.14);--vig:rgba(15,23,42,.05);--nebo:.18;
+}
+html[data-theme=light] body,html[data-theme=light]{background:radial-gradient(ellipse at 50% 45%,#FFFFFF 0%,#F8FAFC 60%,#F1F5F9 100%)}
+html[data-theme=light] .sub,html[data-theme=light] .big,html[data-theme=light] .nums b{color:#B45309}
+html[data-theme=light] .tag{background:#EEF2FF;color:#0F172A;border:1px solid #C7D2FE}
+html[data-theme=light] .glass,html[data-theme=light] #adock{background:rgba(255,255,255,.88);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border:1px solid #E2E8F0;box-shadow:0 8px 32px rgba(15,23,42,.10)}
+html[data-theme=light] #pills button{background:rgba(255,255,255,.9);border-color:#CBD5E1;color:#334155}
+html[data-theme=light] #pills button.on{background:#0F172A;color:#fff;border-color:#0F172A}
+html[data-theme=light] #crumbs,html[data-theme=light] #crumbs .cr{color:#334155}
+html[data-theme=light] #crumbs .cr.cur{color:#4338CA}
+html[data-theme=light] .tab.hot,html[data-theme=light] .tab.on{color:#4338CA}
+html[data-theme=light] #search{border-bottom-color:#94A3B8}
+html[data-theme=light] ::selection{background:#C7D2FE}

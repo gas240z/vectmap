@@ -1,0 +1,5 @@
+# Мультиагентная система (LangGraph 1.x). Ставится ПОВЕРХ requirements.txt:  pip install -r requirements-agents.txt
+-r requirements-llm.txt
+langgraph-checkpoint-postgres>=3.0   # AsyncPostgresSaver / AsyncPostgresStore (Урок #32)
+langsmith>=0.4                       # трассировка и @traceable (Урок #31); работает и без ключа
+pydantic>=2.7

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="az"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LTC Lab — AI · Synapse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#050506">
+<script>try{if(localStorage.getItem("vm-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="agents.css">
+<link rel="stylesheet" href="course.css">
+<link rel="stylesheet" href="edit.css">
+<link rel="stylesheet" href="light.css">
+</head><body>
+<div id="neb"></div>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="logo" class="pre"></div>
+<div id="search" class="m pre">
+  <input id="q" placeholder="Axtarış: mövzu, anlayış, məna..." autocomplete="off">
+  <div id="smode"><span data-s="semantic" class="on" title="Mənaca ən yaxın">Məna</span><span data-s="assoc" title="Məna + əlaqələr üzrə keçid (asılılıqlar, mühit)">Əlaqələr</span></div>
+</div>
+<div id="nav" class="m pre"><span data-v="" class="on"><b class="y">●</b> Xəritə</span><span data-v="index">İndeks</span><span data-v="about">Layihə haqqında</span><span data-v="add">Əlavə et</span><span id="uplnav" title="Notion dərslərini yüklə">📥 Dərsləri yüklə</span><span id="theme" title="Mövzunu dəyiş (T)">◐ Qaranlıq</span></div>
+<div id="left" class="pre">
+  <div class="hd m"><span>Kurs</span><span class="dim">Filtrlər</span></div>
+  <button id="upl" title="Notion dərslərini yüklə">📥 Dərsləri yüklə</button>
+  <div id="cf">
+    <div class="cfh m dim">Ay</div>
+    <div class="cfg" id="cf-month"></div>
+    <div class="cfh m dim">Dərs növü</div>
+    <div class="cfg" id="cf-type"></div>
+    <div class="cfh m dim">Səviyyə</div>
+    <div class="cfg" id="cf-level"></div>
+    <div class="note" id="cf-stat"></div>
+  </div>
+  <div hidden><div id="tabs"></div><div class="ars" id="ars"></div><div id="types"></div></div>
+</div>
+<div id="hud" class="m pre"><div id="zl"></div><div class="nm" id="names">Adlar <span data-n="off" class="on">söndür</span><span data-n="key">əsas</span><span data-n="all">hamısı</span></div><div class="nm" id="auto">Fırlanma <span data-a="1" class="on">avto</span><span data-a="0">dayan</span></div><div id="help" class="m"><div id="h1"></div><div id="h2">Sağ klik — menyu · sağ klik+sürüş — lasso · klik — aç</div></div><button id="back">← Geri</button></div>
+<div id="right" class="pre"></div>
+<div id="zoom" class="pre"><button id="zi">+</button><button id="zo">−</button><button id="zf" title="Dönməni sıfırla">◎</button><button id="zs" title="Tam ekran">□</button></div>
+<div id="coord" class="m pre"><div id="cm">İCMAL</div><div id="xy"></div><div id="md"></div><div id="built"></div></div>
+<div id="pills" class="m pre"></div>
+<div id="sig" class="m">made by <b>Isayev Mustafa</b></div>
+<div id="tip"></div>
+<script>setTimeout(function(){document.querySelectorAll(".pre").forEach(function(e){e.classList.remove("pre")})},9000)</script>
+<script src="js/nodestyle.js"></script>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/hud.js"></script>
+<script type="module" src="js/lessons.js"></script>
+<script type="module" src="js/editor.js"></script>
+</body></html>

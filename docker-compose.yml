@@ -1,0 +1,41 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16        # PostgreSQL 16 + расширение pgvector
+    environment:
+      POSTGRES_USER: vectmap
+      POSTGRES_PASSWORD: vectmap
+      POSTGRES_DB: vectmap
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"                      # 5433 снаружи, чтобы не конфликтовать с локальным PostgreSQL
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vectmap -d vectmap"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://vectmap:vectmap@db:5432/vectmap
+      # fastembed — настоящие смысловые эмбеддинги (при первом старте скачает модель ~220 МБ)
+      # hash      — быстрый запуск без скачиваний, смысла не понимает: EMBEDDER=hash docker compose up
+      EMBEDDER: ${EMBEDDER:-fastembed}
+      VECTOR_BACKEND: ${VECTOR_BACKEND:-auto}
+      SEED_ON_START: ${SEED_ON_START:-false}
+      SEED_EXTRA: ${SEED_EXTRA:-0}
+      MODELS_DIR: /models
+    volumes:
+      - models:/models
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
+  models:

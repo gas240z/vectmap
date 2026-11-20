@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+
+*.pre-agents
+.agents-upgrade.json
+backend/.env
+
+backend/.env
+.env
+*.pre-agents
+.agents-upgrade.json
+backups/

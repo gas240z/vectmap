@@ -1,0 +1,135 @@
+{
+  "brand": "LTC.LAB",
+  "title": "AI - Synapse: mənaca əlaqəli kurs.",
+  "subtitle": "Notion-dakı hər dərs — əsas qovşaq, onun bölmələri — alt qovşaqlardır. Dərs daxilində və dərslər arasında əlaqələr avtomatik qurulur, sfera hər yükləmə ilə böyüyür.",
+  "search_hint": "AXTARIŞ: DƏRS, MÖVZU, ANLAYIŞ…",
+  "featured": {
+    "title": "KURS",
+    "sub": "LTC Lab",
+    "text": "dərslər və alt mövzular →",
+    "lens": "Dərslər + Alt mövzular",
+    "types": [
+      "lesson",
+      "topic"
+    ]
+  },
+  "course": {
+    "months": [
+      "1st month",
+      "2nd Month",
+      "3rd Month",
+      "4th month",
+      "5th month"
+    ],
+    "lesson_types": [
+      "Main",
+      "Mentor"
+    ],
+    "levels": [
+      "main",
+      "all"
+    ]
+  },
+  "types": {
+    "lesson": {
+      "label": "Dərslər (əsas qovşaqlar)",
+      "color": "#f5f500",
+      "shape": "dot",
+      "role": "lesson"
+    },
+    "topic": {
+      "label": "Alt mövzular (bölmələr)",
+      "color": "#9fd8e8",
+      "shape": "dot",
+      "role": "sub"
+    },
+    "note": {
+      "label": "Müəllim qeydləri (dərsə əlavə)",
+      "color": "#ff9f43",
+      "shape": "dot",
+      "role": "concept"
+    },
+    "branch": {
+      "label": "Budaqlar (alt mövzunun davamı)",
+      "color": "#6ee7a0",
+      "shape": "dot",
+      "role": "mid"
+    }
+  },
+  "kinds": {
+    "contains": {
+      "color": "#f5f500",
+      "weight": 0.9,
+      "label": "mövzunu əhatə edir",
+      "rlabel": "dərsə daxildir"
+    },
+    "next_lesson": {
+      "color": "#ff8a1c",
+      "weight": 0.8,
+      "label": "kursun davamı",
+      "rlabel": "əvvəlki dərs"
+    },
+    "sub_link": {
+      "color": "#6ee7a0",
+      "weight": 0.65,
+      "label": "istifadə olunur",
+      "rlabel": "istifadə edir"
+    },
+    "cross_lesson": {
+      "color": "#ff6bd6",
+      "weight": 0.55,
+      "label": "dərslərarası əlaqə",
+      "rlabel": "dərslərarası əlaqə"
+    },
+    "branch": {
+      "color": "#6ee7a0",
+      "weight": 0.7,
+      "label": "budağı",
+      "rlabel": "alt mövzunun budağıdır"
+    },
+    "note_on": {
+      "color": "#ff9f43",
+      "weight": 0.6,
+      "label": "qeyd əlavə edir",
+      "rlabel": "qeydi var"
+    }
+  },
+  "lenses": [
+    {
+      "name": "Main Lessons",
+      "types": [
+        "lesson",
+        "topic",
+        "branch",
+        "note"
+      ],
+      "tag": "Main Lessons"
+    },
+    {
+      "name": "Mentor Lessons",
+      "types": [
+        "lesson",
+        "topic",
+        "branch",
+        "note"
+      ],
+      "tag": "Mentor Lessons"
+    },
+    {
+      "name": "Yalnız əsas mövzular (Dərslər)",
+      "types": [
+        "lesson"
+      ]
+    },
+    {
+      "name": "Dərslər + Alt mövzular",
+      "types": [
+        "lesson",
+        "topic",
+        "branch",
+        "note"
+      ],
+      "hot": true
+    }
+  ]
+}
