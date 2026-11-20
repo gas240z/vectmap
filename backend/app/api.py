@@ -54,7 +54,8 @@ def graph():
             """SELECT e.id, e.type, e.name, COALESCE(d.deg, 0)::int AS deg, e.meta->>'lens' AS lens,
                       e.meta->>'node_level' AS lvl, COALESCE((e.meta->>'parent_id')::bigint, (e.meta->>'parent_lesson_id')::bigint) AS parent,
                       e.meta->>'month' AS month, e.meta->>'lesson_type' AS ltype, (e.meta->>'lesson_number')::int AS num,
-                      COALESCE(e.meta->>'label', e.name) AS label, e.meta->>'lesson_key' AS lkey, e.meta->>'youtube_url' AS yt
+                      COALESCE(e.meta->>'label', e.name) AS label, e.meta->>'lesson_key' AS lkey, e.meta->>'youtube_url' AS yt,
+                      COALESCE(NULLIF(e.meta->>'theme',''), CASE WHEN e.meta->>'topics' LIKE '%:%' THEN NULLIF(btrim(split_part(e.meta->>'topics', ':', 1)), '') END) AS theme
                FROM entities e
                LEFT JOIN (SELECT id, count(*) AS deg FROM
                             (SELECT src AS id FROM relations UNION ALL SELECT dst FROM relations) x
@@ -291,6 +292,7 @@ class LessonIn(BaseModel):
     lesson_type: str = "Main"
     youtube_url: str = ""
     topics: str = Field("", max_length=400)
+    theme: str = Field("", max_length=80)
     text: str = Field("", max_length=400_000, description="Notion səhifəsinin mətni (Ctrl+C → Ctrl+V), xassə başlığı ilə və ya onsuz")
     use_llm: bool = True
     provider: str | None = Field(None, description="anthropic | openai | offline (tokensiz daxili parser)")
@@ -327,7 +329,7 @@ def lesson_create(body: LessonIn):
     if not body.text.strip() and not body.topics.strip():
         raise HTTPException(422, "Dərsin mətnini yapışdırın (və ya heç olmasa Topics sahəsinə mövzu yazın)")
     doc = notion_ingestor.parse_notion_text(
-        body.text, title=body.title, month=body.month, ltype=body.lesson_type, url=body.youtube_url, topics=body.topics)
+        body.text, title=body.title, month=body.month, ltype=body.lesson_type, url=body.youtube_url, topics=body.topics, theme=body.theme)
     if not doc.title or doc.title == "Lesson":
         raise HTTPException(422, "Dərsin nömrəsini/adını göstərin, məsələn «#2 Lesson»")
     return notion_ingestor.ingest_lesson(doc, body.use_llm, body.provider, body.model)
@@ -377,6 +379,7 @@ class LessonUpdateIn(BaseModel):
     date: str | None = None
     youtube_url: str | None = None
     topics: str | None = Field(None, max_length=400)
+    theme: str | None = Field(None, max_length=80)
     summary: str | None = Field(None, max_length=2000)
     text: str | None = Field(None, max_length=400_000, description="dərsin tam mətni; dəyişibsə bölmələr yenidən qurulur")
     nodes: list[dict] | None = Field(None, description="alt mövzu / budaq / qeyd redaktələri: [{id, name?, summary?, content?, delete?}]")

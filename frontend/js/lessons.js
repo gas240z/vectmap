@@ -1,5 +1,5 @@
 // LTC Lab: kurs filtrləri (sol panel) və «📥 Dərsləri yüklə» pəncərəsi: tək dərs · toplu yükləmə · idarəetmə.
-import { S, $, esc } from "./state.js";
+import { S, $, esc, monthThemes } from "./state.js";
 import { api } from "./api.js";
 import { appendGraph, liveSync } from "./graphlive.js";
 import { AI, loadAI, aiPanelHtml, bindAiPanel, lessonAi, otherOf, setAI, prov, fmtUsd, fmtTok } from "./ai.js";
@@ -12,9 +12,9 @@ const TYPE_LABEL = { Main: "Əsas dərslər (Main)", Mentor: "Mentor dərsləri 
 
 // ---------------------------------------------------------------- фильтры
 function counts() {
-  const c = { month: {}, ltype: {}, lessons: 0, subs: 0 };
+  const c = { month: {}, ltype: {}, lessons: 0, subs: 0, themes: {} };
   for (const n of S.N) {
-    if (n.lvl === "main") { c.lessons++; if (n.month) c.month[n.month] = (c.month[n.month] || 0) + 1; if (n.ltype) c.ltype[n.ltype] = (c.ltype[n.ltype] || 0) + 1; }
+    if (n.lvl === "main") { c.lessons++; if (n.month) { c.month[n.month] = (c.month[n.month] || 0) + 1; if (n.theme) (c.themes[n.month] ||= new Set()).add(n.theme); } if (n.ltype) c.ltype[n.ltype] = (c.ltype[n.ltype] || 0) + 1; }
     else if (n.lvl === "sub") c.subs++;
   }
   return c;
@@ -25,7 +25,7 @@ export function renderFilters() {
   const c = counts(), f = S.course;
   const months = (S.meta && S.meta.course && S.meta.course.months) || MONTHS;
   const opt = (cls, val, label, n, on) => `<button class="cfo ${on ? "on" : ""} ${n === 0 ? "off" : ""}" data-f="${cls}" data-v="${esc(val ?? "")}"><span>${esc(label)}</span><em>${n ?? ""}</em></button>`;
-  const folder = (m) => { const k = c.month[m] || 0; return `<button class="cfo mf ${f.month === m ? "on" : ""} ${k === 0 ? "off" : ""}" data-f="month" data-v="${esc(m)}"><span class="fi">${f.month === m ? "📂" : "📁"}</span><span class="ft">${esc(monthLabel(m))}</span><em>${k} dərs</em></button>`; };
+  const folder = (m) => { const k = c.month[m] || 0; return `<button class="cfo mf ${f.month === m ? "on" : ""} ${k === 0 ? "off" : ""}" data-f="month" data-v="${esc(m)}"><span class="fi">${f.month === m ? "📂" : "📁"}</span><span class="ft">${esc(monthLabel(m))}</span><em>${k} dərs${c.themes[m] && c.themes[m].size ? ` · ${c.themes[m].size} mövzu` : ""}</em></button>`; };
   $("#cf-month").innerHTML = opt("month", "", "Bütün aylar", c.lessons, !f.month) + months.map(folder).join("");
   $("#cf-type").innerHTML = opt("ltype", "", "Bütün növlər", c.lessons, !f.ltype) + TYPES.map((t) => opt("ltype", t, TYPE_LABEL[t], c.ltype[t] || 0, f.ltype === t)).join("");
   $("#cf-level").innerHTML = opt("level", "main", "Yalnız əsas mövzular (Dərslər)", c.lessons, f.level === "main") + opt("level", "all", "Dərslər + Alt mövzular", c.lessons + c.subs, f.level !== "main");
@@ -57,6 +57,13 @@ function dropStaleEdges(serverEdges) {            // порядок уроков
   for (const n of S.N) n.deg = n.nb.length;
 }
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Təhlil bitəndə pəncərə bağlanır, sonra sferada bütün yeni qovşaqların yaranma animasiyası görünür
+async function closeThenSync(mainId) {
+  close(); await wait(380);                                  // pəncərənin sönməsini gözlə — animasiya arxada itməsin
+  await syncAndFocus(mainId);
+}
+
 async function syncAndFocus(mainId) {
   try { await liveSync({ focusId: mainId }); } catch (_) { await S.hooks.reload(mainId); }   // yeni qovşaqlar valideynindən yay effekti ilə çıxır
   renderFilters();
@@ -81,6 +88,7 @@ function build() {
       <div class="row2"><div><label>Nömrə / ad</label><input id="lq-title" placeholder="#2 Lesson"></div>
         <div><label>Ay</label><select id="lq-month">${MONTHS.map((m) => `<option value="${m}">${monthLabel(m)}</option>`).join("")}</select></div>
         <div><label>Dərs növü</label><select id="lq-type"><option value="Main">Main</option><option value="Mentor">Mentor</option></select></div></div>
+      <label>Mövzu (ay daxilində qrup — boş qalsa «Topics» xassəsindən götürülür)</label><input id="lq-theme" list="lq-themes" placeholder="məs. Python-a Giriş" autocomplete="off"><datalist id="lq-themes"></datalist>
       <label>YouTube linki (məcburi deyil)</label><input id="lq-yt" placeholder="https://youtu.be/…">
       <label>Dərsin mətni (Notion səhifəsini kopyalayın: Ctrl+C → Ctrl+V)</label><textarea id="lq-text" placeholder="Lesson type: Main&#10;Month: 1st month&#10;Date: 07/07/2026&#10;…&#10;&#10;## 1. Dəyişənlər — Məlumatı Saxlamaq&#10;…"></textarea>
       ${aiPanelHtml("ai-q")}
@@ -99,6 +107,8 @@ function build() {
   $("#lm-x").onclick = close;
   box.querySelectorAll(".tabs2 button").forEach((b) => (b.onclick = () => setTab(b.dataset.t)));
   $("#lq-go").onclick = quick;
+  const fillThemes = () => { $("#lq-themes").innerHTML = monthThemes($("#lq-month").value).map((t) => `<option value="${esc(t)}">`).join(""); $("#lq-theme").placeholder = monthThemes($("#lq-month").value).slice(0, 3).join(", ") || "məs. Python-a Giriş"; };
+  $("#lq-month").onchange = fillThemes; fillThemes();
   const drop = $("#lb-drop"), fi = $("#lb-file");
   drop.onclick = () => fi.click();
   fi.onchange = () => pick(fi.files);
@@ -137,16 +147,18 @@ function errCard(box_, info, { title = "", onSwitch, onLocal, onRetry, localLabe
 
 // --- вкладка 1
 async function quick(over) {
-  const body = { title: $("#lq-title").value.trim(), month: $("#lq-month").value, lesson_type: $("#lq-type").value, youtube_url: $("#lq-yt").value.trim(), text: $("#lq-text").value, ...lessonAi(), ...(over || {}) };
+  const body = { title: $("#lq-title").value.trim(), month: $("#lq-month").value, lesson_type: $("#lq-type").value, theme: $("#lq-theme").value.trim(), youtube_url: $("#lq-yt").value.trim(), text: $("#lq-text").value, ...lessonAi(), ...(over || {}) };
   if (!body.title && !body.text.trim()) return say("#lq-msg", "Dərsin nömrəsini (məsələn «#2 Lesson») yazın və mətni yapışdırın.", "err");
   const b = $("#lq-go"); b.disabled = true; $("#lq-err").innerHTML = "";
   say("#lq-msg", body.provider === "offline" ? "Dərs daxili parserlə təhlil olunur…" : `Dərs ${prov(body.provider).vendor} · ${body.model} ilə təhlil olunur…`);
   try {
     const r = await api.addLesson(body);
     say("#lq-msg", `Hazırdır: «${r.label || r.name}» — ${r.subs} alt mövzu, ${r.edges.length} əlaqə${r.replaced ? " (dərs əvəz olundu)" : ""} · ${r.model === "builtin" ? "daxili parser" : r.model} · ${r.ms} ms`, "ok");
-    await syncAndFocus(r.main_id);
-    renderFilters(); $("#lq-text").value = "";
-    $("#lq-use").textContent = usageLine(r.usage);
+    $("#lq-text").value = ""; $("#lq-use").textContent = usageLine(r.usage);
+    b.disabled = false;
+    await closeThenSync(r.main_id);                         // pəncərə bağlanır → qovşaqların yaranma animasiyası
+    renderFilters();
+    return;
   } catch (e) {
     if (e.info && e.info.code) {                            // ошибка ключа/квоты выбранного ИИ — урок не записан, ничего не потеряно
       say("#lq-msg", "", ""); $("#lq-use").textContent = "";
@@ -204,10 +216,16 @@ async function poll() {
     }
     say("#lb-msg", st.status === "done" ? `Hazırdır: ${st.done} / ${st.total}` : `Emal olunur: ${st.done + 1} / ${st.total} — ${st.current}`);
     if (st.status === "done") {
-      if (bctx.reload) await S.hooks.reload(null); else if (bctx.grew) await syncAndFocus(bctx.grew);
+      const bad = st.items.some((i) => i.status === "error");
+      if (bad) {                                             // xəta var: pəncərə açıq qalır, nəticə göstərilir
+        if (bctx.reload) await S.hooks.reload(null); else if (bctx.grew) await syncAndFocus(bctx.grew);
+        renderFilters();
+        say("#lb-msg", `Xətalarla hazırdır: ${st.total} dərsdən ${st.items.filter((i) => i.status === "done").length}`, "err");
+        return;
+      }
+      say("#lb-msg", `Hazırdır: yüklənən dərslər — ${st.done}`, "ok");
+      if (bctx.reload) { close(); await wait(380); await S.hooks.reload(null); } else await closeThenSync(bctx.grew);
       renderFilters();
-      if (st.items.some((i) => i.status === "error")) say("#lb-msg", `Xətalarla hazırdır: ${st.total} dərsdən ${st.items.filter((i) => i.status === "done").length}`, "err");
-      else say("#lb-msg", `Hazırdır: yüklənən dərslər — ${st.done}`, "ok");
       return;
     }
     await new Promise((r) => setTimeout(r, 700));
@@ -226,7 +244,7 @@ async function manage() {
   const L = $("#lg-list"); L.textContent = "Yüklənir…";
   try {
     const { lessons } = await api.lessons();
-    L.innerHTML = lessons.length ? lessons.map((l) => `<div class="ll"><div><b>${esc(l.name)}</b><small>${esc(l.month || "")} · ${esc(l.type || "")} · ${l.subs} alt mövzu${l.date ? " · " + esc(l.date) : ""}</small></div><button data-d="${l.id}">Sil</button></div>`).join("") : `<div class="note">Hələ heç bir dərs yoxdur.</div>`;
+    L.innerHTML = lessons.length ? lessons.map((l) => `<div class="ll"><div><b>${esc(l.name)}</b><small>${esc(l.month || "")}${l.theme ? " · " + esc(l.theme) : ""} · ${esc(l.type || "")} · ${l.subs} alt mövzu${l.date ? " · " + esc(l.date) : ""}</small></div><button data-d="${l.id}">Sil</button></div>`).join("") : `<div class="note">Hələ heç bir dərs yoxdur.</div>`;
     L.querySelectorAll("button[data-d]").forEach((b) => (b.onclick = async () => {
       if (!confirm("Dərs alt mövzuları və əlaqələri ilə birlikdə silinsin?")) return;
       try { await api.deleteLesson(+b.dataset.d); await liveSync(); renderFilters(); manage(); } catch (e) { say("#lg-msg", String(e.message || e), "err"); }

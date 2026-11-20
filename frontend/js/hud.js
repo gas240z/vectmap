@@ -8,6 +8,7 @@ import { AI, loadAI, mountSelector, setAI, prov, otherOf, fmtUsd, fmtTok } from 
 import { agentFx } from "./agentfx.js";
 import { appendGraph } from "./graphlive.js";
 import { initOrbitStudio, toggleStudio } from "./orbitstudio.js";
+import { initMotion } from "./motion.js";
 import { renderMd, chipHtml } from "./md.js";
 import { openFan, closeFan, fanMapHtml } from "./constellation.js";
 
@@ -559,7 +560,7 @@ async function restoreThread() {
 
 (async function boot() {
   await new Promise((res) => { const t = setInterval(() => { if (S.meta && S.byId && $("#right")) { clearInterval(t); res(); } }, 150); });
-  initFolds(); initCrumbs(); initLensTags(); initQuick(); buildDock(); initOrbitStudio();
+  initFolds(); initCrumbs(); initLensTags(); initQuick(); buildDock(); initOrbitStudio(); initMotion();
   agent.on(onEvent);
   agentApi.mastery().then((m) => agentFx.loadMastery(m.mastery)).catch(() => { /* агенты не подключены */ });
   restoreThread(); paint();

@@ -170,3 +170,9 @@ html[data-theme=light] body.presentation-mode #pres-exit{background:#FFFFFF;bord
 html[data-theme=light] body.presentation-mode #pres-card.show{background:rgba(255,255,255,.9);border-color:#CBD5E1}
 html[data-theme=light] #pres-card .pc-r{background:#F8FAFC;border-color:#CBD5E1}
 html[data-theme=light] #pres-card .pc-n{color:#1D4ED8}
+
+/* «Mövzu» qrupları — ay papkasında */
+.mtheme{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 2px 8px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,.28)}
+.mtheme:first-child{margin-top:4px}
+.mtheme .mt-n{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#7dd3fc}
+.mtheme em{font-style:normal;font-size:12px;opacity:.65}

@@ -24,7 +24,7 @@ export function buildGraph(data) {
     if (!S.T[d.type]) continue;
     const n = {
       i: S.N.length, id: d.id, t: d.type, name: d.name, deg: d.deg, lens: d.lens || null,
-      lvl: d.lvl || null, parent: d.parent || null, month: d.month || null, ltype: d.ltype || null, num: d.num ?? null, label: d.label || d.name, lkey: d.lkey || null, yt: d.yt || null,
+      lvl: d.lvl || null, parent: d.parent || null, month: d.month || null, ltype: d.ltype || null, num: d.num ?? null, label: d.label || d.name, lkey: d.lkey || null, yt: d.yt || null, theme: d.theme || null,
       px: d.px || 0, py: d.py || 0, pz: d.pz || 0,
       x: (rnd() - 0.5) * 600, y: (rnd() - 0.5) * 600, z: (rnd() - 0.5) * 600,
       vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 0, nb: [],
@@ -67,7 +67,7 @@ function applyVisuals() {
     r[0] = Math.min(r[0], n.deg); r[1] = Math.max(r[1], n.deg);
   }
   for (const n of N) {
-    n.style = NS.styleFor(n.role, n.role === "giant" ? null : S.T[n.t].color);
+    n.style = NS.styleFor(n.role, n.role === "giant" ? null : n.lvl === "main" && n.ltype === "Mentor" ? "#c084fc" : S.T[n.t].color);   // Mentor dərsləri bənövşəyi, Main — sarı
     n.styleL = NS.styleFor(n.role, lightOf(n.style.color));          // светлая тема: тот же оттенок, но темнее
     n.haze = n.lvl === "main" || (n.role !== "small" && n.role !== "hub" && n.role !== "concept" && n.deg >= 7);   // мягкое свечение у заметных узлов
     const rg = range[n.role], w = n.role === "giant" ? 0.5 + 0.5 * (n.deg / S.maxDeg) : rg ? (n.deg - rg[0]) / Math.max(1, rg[1] - rg[0]) : 0;
@@ -110,6 +110,7 @@ function forceLayout() {
   for (const n of N) {
     let best = null;
     if ((n.lvl === "sub" || n.lvl === "branch" || n.lvl === "note") && n.parent && S.byId.has(n.parent)) { const p = S.byId.get(n.parent); parent.set(n, p); kids.get(p).push(n); continue; }
+    if (n.lvl === "main") continue;   // dərs qovşaqları heç vaxt bir-birinin «uşağı» olmur: hamısı ayrıca kök kimi geniş məsafə ilə yerləşir
     // родитель — ближайший «старший» сосед (с наименьшей степенью среди более важных): заметка садится у своей темы, тема — у хаба
     for (const m of nbrs.get(n)) if (rank.get(m) < rank.get(n) && (!best || rank.get(m) > rank.get(best))) best = m;
     if (best) { parent.set(n, best); kids.get(best).push(n); }
@@ -119,7 +120,9 @@ function forceLayout() {
   const frac = (x) => x - Math.floor(x);
   // 1) корни: гиганты на сфере радиуса 0.68R, остальные корни (мелкие кластеры, изолированные) — ближе к краю
   const gr = roots.filter((n) => gset.has(n)), other = roots.filter((n) => !gset.has(n));
-  gr.forEach((n, i) => { const d = fib(i, Math.max(2, gr.length)), r = gr.length > 1 ? 0.68 * R0 : 0; placed.set(n, [d[0] * r, d[1] * r, d[2] * r]); });
+  const MAIN_GAP = 340;   // əsas qovşaqlar arası minimal məsafə (qonşu «budaq» halqalarının qarışmaması üçün)
+  const rMain = gr.length > 1 ? Math.max(0.68 * R0, Math.sqrt((gr.length * MAIN_GAP * MAIN_GAP) / (4 * Math.PI))) : 0;
+  gr.forEach((n, i) => { const d = fib(i, Math.max(2, gr.length)), r = rMain; placed.set(n, [d[0] * r, d[1] * r, d[2] * r]); });
   other.forEach((n, i) => { const d = fib(i + 0.5, Math.max(1, other.length)), r = 0.78 * R0; placed.set(n, [d[0] * r, d[1] * r, d[2] * r]); });
   // 2) дети — по убыванию степени, чтобы родитель уже стоял; оболочка радиусом от размера веера
   const order = S.rank.filter((n) => parent.has(n));
@@ -180,7 +183,7 @@ function forceLayout() {
   }
   // 4) вписываем в сферу радиуса R0 равномерным масштабом (форма веера сохраняется)
   const Rmax = Math.max(1, ...N.map((n) => Math.hypot(n.x, n.y, n.z)));
-  const sc = R0 / Rmax;
+  const sc = Rmax < R0 ? R0 / Rmax : 1;   // yalnız böyütmək: kiçiltmək qovşaqlar arası məsafəni yenidən sıxardı (kamera özü uyğunlaşır)
   for (const n of N) {
     n.nx = n.x * sc; n.ny = n.y * sc; n.nz = n.z * sc;
     n.x = n.nx; n.y = n.ny; n.z = n.nz;

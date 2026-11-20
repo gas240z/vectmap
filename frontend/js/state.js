@@ -76,3 +76,11 @@ export function hl(text, q) {
 }
 export const lightOf = (c) => { let v = _lc.get(c); if (!v) _lc.set(c, (v = window.NodeStyle.toLight(c))); return v; };
 export const tv = (c) => `--td:${c};--tl:${lightOf(c)}`;
+
+// «Mövzu» qrupları: ayın daxilindəki dərslərdən alınır (əsas qovşaqların theme sahəsi)
+export const NO_THEME = "Mövzusuz";
+export function monthThemes(month) {
+  const m = new Map();
+  for (const n of S.N) if (n.lvl === "main" && (!month || n.month === month)) { const t = n.theme || ""; if (t) m.set(t, (m.get(t) || 0) + 1); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
+}

@@ -51,6 +51,12 @@ CROSS_MIN = 0.22               # минимальная гибридная оц�
 INTERNAL_PER_SUB = 2
 
 # ============================================================================================================ модели
+def theme_from_topics(topics: str) -> str:
+    """«Python-a Giriş: Dəyişənlər, …» → «Python-a Giriş» (iki nöqtədən əvvəlki hissə)."""
+    t = (topics or "").strip()
+    return t.split(":", 1)[0].strip()[:80] if ":" in t else ""
+
+
 @dataclass
 class LessonDoc:
     title: str = ""                      # «#1 Lesson»
@@ -61,6 +67,7 @@ class LessonDoc:
     date_iso: str = ""
     url: str = ""
     topics: str = ""
+    theme: str = ""                      # «Mövzu» — ayın daxilində qrup (4–5 mövzu / ay)
     body: str = ""
     source: str = ""                     # имя файла
     extra: dict = field(default_factory=dict)
@@ -111,7 +118,8 @@ PROP_KEYS = {
     "lesson type": "ltype", "type": "ltype", "тип": "ltype", "тип урока": "ltype",
     "month": "month", "месяц": "month", "ay": "month",
     "date": "date", "дата": "date", "tarix": "date",
-    "topics": "topics", "topic": "topics", "темы": "topics", "тема": "topics", "mövzu": "topics", "movzu": "topics", "mövzular": "topics",
+    "topics": "topics", "topic": "topics", "темы": "topics", "mövzular": "topics",
+    "theme": "theme", "тема": "theme", "mövzu": "theme", "movzu": "theme",
     "link": "url", "url": "url", "youtube": "url", "ссылка": "url", "video": "url",
     "files & media": None, "files and media": None, "link 1": None, "link 2": None, "properties": None, "calendar": None,
     "created": None, "last edited": None, "tags": None,
@@ -232,6 +240,7 @@ def parse_notion_text(text: str, source: str = "", **over) -> LessonDoc:
     d.month = norm_month(over.get("month") or props.get("month") or "")
     d.date, d.date_iso = parse_date(over.get("date") or props.get("date") or "")
     d.topics = (over.get("topics") or props.get("topics") or "").strip()
+    d.theme = (over.get("theme") or props.get("theme") or "").strip()[:80] or theme_from_topics(d.topics)
     d.url = norm_url(over.get("url") or props.get("url") or "")
     if over.get("title"):
         d.title = over["title"].strip()
@@ -461,6 +470,20 @@ _DEF_BOLD = re.compile(r"^\s*(?:[-*•]\s*)?\*\*(.{2,60}?)\*\*\s*[—–:\-]+\s*
 _DEF_CODE = re.compile(r"^\s*(?:[-*•]\s*)?`([^`]{1,40})`\s*[—–:\-]+\s*(.{8,})$")
 _OVERVIEW = re.compile(r"(haqq[ıi]nda|about|overview|intro|giriş|giris|введение|о чём|о чем|məqsəd|nə haqq)", re.I)
 
+# Разделы урока, которые НЕ становятся узлами сферы (текст остаётся в полном тексте урока и в окне чтения):
+# домашнее задание, итоги/повторение, «Bu dərs nə haqqındadır?». Лишние ноды — только шум; нужное добавляется вручную.
+_NOISE_TITLE = re.compile(
+    r"^(?:ev tapsirigi\w*|ev isi|tapsiriq(?:lar)?|praktiki tapsiriq(?:lar)?|mesqler?|homework|assignment|exercises?|"
+    r"hamisini birlikde\b.*|birlikde (?:isledek|isle)\b.*|yekun|xulase|netice(?:ler)?|recap|summary|conclusion|"
+    r"домашн\w*(?: задани\w*)?|задани\w*|итог\w*|резюме|вывод\w*)\s*[:?!.]*$")
+_OVERVIEW_DROP = re.compile(r"(nə haqq|haqq[ıi]ndad[ıi]r\??$|^about\b|overview|о чём|о чем)", re.I)
+
+
+def _is_noise(title: str) -> bool:
+    t = re.sub(r"^\s*\d{1,2}[.)]\s*", "", textutil.fold(title or "")).strip()
+    return bool(t) and bool(_NOISE_TITLE.match(t))
+
+
 _GENERIC = {textutil.stem(textutil.fold(w)) for w in (
     "dərs dərsin nə haqqında haqqındadır giriş ümumi məqsəd nəticə xülasə qısa sadə nümunə tapşırıq overview summary intro "
     "introduction about lesson topic part basics example examples task homework урок тема раздел пример задание "
@@ -636,6 +659,13 @@ def build_subs(doc: LessonDoc) -> tuple[str, list[SubDraft]]:
         intro = "" if secs else body
     if not secs and not body:
         secs = topics_to_sections(doc.topics)
+    if len(secs) >= 2:                                               # убираем шум: обзор «Bu dərs nə haqqındadır?», Ev tapşırığı, итоги
+        if _OVERVIEW_DROP.search(secs[0].title or ""):
+            intro = (intro + "\n\n" + secs[0].content).strip()      # обзор уходит во вступление (summary урока), а не в отдельный узел
+            secs = secs[1:]
+        keep = [s for s in secs if not _is_noise(s.title)]
+        if keep:
+            secs = keep
     taken = {textutil.fold(s.title) for s in secs}
     if body and len(secs) < 3:                                       # слабо структурированный урок: добавим понятия
         secs += concepts_from(body, taken)
@@ -909,7 +939,7 @@ def _ingest_lesson(doc: LessonDoc, use_llm: bool = True) -> dict:
                     (f"{doc.topics}. " if doc.topics else "") + textutil.first_sentences(strip_md(intro or (subs[0].plain if subs else "")), 260)).strip()
     main_meta = {
         "node_level": "main", "lesson_key": key, "lesson_number": doc.number, "month": doc.month, "lesson_type": doc.ltype,
-        "date": doc.date, "date_iso": doc.date_iso, "youtube_url": doc.url, "topics": topics_blob,
+        "date": doc.date, "date_iso": doc.date_iso, "youtube_url": doc.url, "topics": topics_blob, "theme": doc.theme,
         "source_text": doc.body[:MAX_SOURCE], "source_file": doc.source, "lens": lens, "label": doc.label, "title": doc.short,
         "keywords": [k for k, _ in lesson_kw], "sub_count": len(subs), "engine": engine,
         "points": [s.title for s in subs][:12],
@@ -1258,7 +1288,7 @@ def list_lessons() -> list[dict]:
     out = []
     for r in rows:
         m = r["meta"] or {}
-        out.append({"id": r["id"], "name": r["name"], "label": m.get("label"), "number": m.get("lesson_number"), "month": m.get("month"),
+        out.append({"id": r["id"], "name": r["name"], "label": m.get("label"), "number": m.get("lesson_number"), "month": m.get("month"), "theme": m.get("theme") or theme_from_topics(m.get("topics") or ""),
                     "type": m.get("lesson_type"), "date": m.get("date"), "youtube_url": m.get("youtube_url"), "subs": r["subs"],
                     "key": m.get("lesson_key"), "engine": m.get("engine")})
     return sorted(out, key=lambda l: _seq_key({"number": l["number"], "month": l["month"], "date_iso": "", "id": l["id"]}))

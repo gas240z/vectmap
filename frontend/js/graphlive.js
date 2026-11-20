@@ -49,7 +49,7 @@ export function appendGraph(delta) {
   for (const d of delta.nodes || []) {
     if (S.byId.has(d.id) || !S.T[d.type]) continue;
     const n = {
-      i: S.N.length, id: d.id, t: d.type, name: d.name, deg: 0, lens: d.lens || null, lvl: d.lvl || null, parent: d.parent || null, month: d.month || null, ltype: d.ltype || null, num: d.num ?? null, label: d.label || d.name, lkey: d.lkey || null, yt: d.yt || null, summary: d.summary || "", fresh: performance.now(),
+      i: S.N.length, id: d.id, t: d.type, name: d.name, deg: 0, lens: d.lens || null, lvl: d.lvl || null, parent: d.parent || null, month: d.month || null, ltype: d.ltype || null, num: d.num ?? null, label: d.label || d.name, lkey: d.lkey || null, yt: d.yt || null, theme: d.theme || null, summary: d.summary || "", fresh: performance.now(),
       px: 0, py: 0, pz: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 0, nb: [],
       sx: 0, sy: 0, sr: 0, sz: 0, sd: 1, ie: 1, is: 1, ia: 1,   // ie/is/ia: интро уже отыграно
     };
@@ -131,8 +131,8 @@ export async function liveSync(opts = {}) {
   for (const n of S.N) {
     const d = server.get(n.id); if (!d) continue;
     const label = d.label || d.name;
-    if (n.name !== d.name || n.label !== label || n.num !== (d.num ?? null) || n.month !== (d.month || null) || n.ltype !== (d.ltype || null) || (n.yt || null) !== (d.yt || null) || (opts.flashIds || []).includes(n.id)) {
-      n.name = d.name; n.label = label; n.num = d.num ?? null; n.month = d.month || null; n.ltype = d.ltype || null; n.lkey = d.lkey || n.lkey; n.yt = d.yt || null;
+    if (n.name !== d.name || n.label !== label || n.num !== (d.num ?? null) || n.month !== (d.month || null) || n.ltype !== (d.ltype || null) || (n.yt || null) !== (d.yt || null) || (n.theme || null) !== (d.theme || null) || (opts.flashIds || []).includes(n.id)) {
+      n.name = d.name; n.label = label; n.num = d.num ?? null; n.month = d.month || null; n.ltype = d.ltype || null; n.lkey = d.lkey || n.lkey; n.yt = d.yt || null; n.theme = d.theme || null;
       res.changed.push(n);
     }
   }

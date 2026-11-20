@@ -138,3 +138,14 @@ html[data-theme=light] #lm .drop{border:1.5px dashed #64748B}
 html[data-theme=light] #lm .bar i{background:linear-gradient(90deg,#2563EB,#16A34A)}
 html[data-theme=light] #lm .kd{background:#94A3B8}
 html[data-theme=light] #lm .kd.ok{background:#16A34A;box-shadow:none}
+
+html[data-theme=light] .mtheme{border-bottom-color:#CBD5E1}
+html[data-theme=light] .mtheme .mt-n{color:#1E40AF}
+html[data-theme=light] .mtheme em{color:#475569;opacity:1}
+
+html[data-theme=light] #motion{background:#FFFFFF;border-color:#CBD5E1;box-shadow:0 8px 20px rgba(15,23,42,.10)}
+html[data-theme=light] #motion #mo-btn{background:#FFFFFF;color:#0F172A;border-right-color:#CBD5E1}
+html[data-theme=light] #motion #mo-btn:hover,html[data-theme=light] #motion #mo-btn.on{color:#2563EB}
+html[data-theme=light] #motion .mo-h{color:#475569}
+html[data-theme=light] #motion .mo-h output{color:#0F172A}
+html[data-theme=light] #motion input[type=range]{accent-color:#2563EB}

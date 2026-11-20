@@ -91,7 +91,7 @@ def lesson_full(main_id: int) -> dict:
     notes = [item(r) for r in rows if (r["meta"] or {}).get("node_level") == "note"]
     return {
         "id": m["id"], "name": m["name"], "summary": m["summary"], "title": mm.get("title"), "label": mm.get("label"), "month": mm.get("month"),
-        "lesson_type": mm.get("lesson_type"), "date": mm.get("date"), "youtube_url": mm.get("youtube_url"), "topics": mm.get("topics"),
+        "lesson_type": mm.get("lesson_type"), "date": mm.get("date"), "youtube_url": mm.get("youtube_url"), "topics": mm.get("topics"), "theme": mm.get("theme") or NI.theme_from_topics(mm.get("topics") or ""),
         "text": mm.get("source_text") or "", "number": mm.get("lesson_number"), "key": mm.get("lesson_key"),
         "subs": subs, "notes": notes, "links": links,
     }
@@ -128,15 +128,16 @@ def update_lesson(main_id: int, p: dict) -> dict:
         date, date_iso = NI.parse_date(p["date"]) if p.get("date") is not None else (m.get("date") or "", m.get("date_iso") or "")
         url = NI.norm_url(p["youtube_url"]) if p.get("youtube_url") is not None else (m.get("youtube_url") or "")
         topics = (p.get("topics") if p.get("topics") is not None else m.get("topics") or "").strip()
+        theme = (p["theme"] if p.get("theme") is not None else (m.get("theme") or NI.theme_from_topics(topics))).strip()[:80]
         text_in = p.get("text")
         old_src = (m.get("source_text") or "").strip()
         body = text_in if text_in is not None else old_src
         new_text = text_in is not None and text_in.strip() != old_src
         if new_text:
-            parsed = NI.parse_notion_text(text_in, title=title, month=month, ltype=ltype, url=url, topics=topics)
+            parsed = NI.parse_notion_text(text_in, title=title, month=month, ltype=ltype, url=url, topics=topics, theme=theme)
             body = parsed.body
         doc = NI.LessonDoc(title=title, number=NI.lesson_number(title), month=month, ltype=ltype, date=date, date_iso=date_iso,
-                           url=url, topics=topics, body=body, source=m.get("source_file") or "")
+                           url=url, topics=topics, theme=theme, body=body, source=m.get("source_file") or "")
         new_key = doc.key
         if new_key != old_key and c.execute("SELECT 1 FROM entities WHERE type='lesson' AND meta->>'lesson_key'=%s", (new_key,)).fetchone():
             raise Conflict(f"«{doc.short}» nömrəli/adlı dərs artıq mövcuddur ({new_key})")
@@ -185,7 +186,7 @@ def update_lesson(main_id: int, p: dict) -> dict:
             summary = ((f"{topics}. " if topics else "") + textutil.first_sentences(NI.strip_md(intro or (drafts[0].plain if drafts else "")), 260)).strip()
         else:
             summary = row["summary"]
-        main_meta = {"title": doc.short, "label": doc.label, "date": date, "date_iso": date_iso, "youtube_url": url, "topics": topics,
+        main_meta = {"title": doc.short, "label": doc.label, "date": date, "date_iso": date_iso, "youtube_url": url, "topics": topics, "theme": theme,
                      "sub_count": len(subs_left), "points": titles[:12], "edited": True}
         if text_in is not None:
             main_meta["source_text"] = body[:NI.MAX_SOURCE]

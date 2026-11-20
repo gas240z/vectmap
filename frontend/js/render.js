@@ -13,6 +13,7 @@ import { orbitFx } from "./orbitfx.js";
 import { agentFx } from "./agentfx.js";
 import { consTick, consArcs, consBadges } from "./constellation.js";
 import { initOrbitState } from "./orbit.js";
+import { motionFactor } from "./motion.js";
 import { live } from "./liveanim.js";
 import { apply as astApply, glow as astGlow } from "./asteroid.js";
 
@@ -461,9 +462,11 @@ function panelRects() {
 // ---------- кадр ----------
 export function draw() {
   const { N, E, cam, W, H, dpr, ctx } = S;
-  S.tm += 0.012;
+  const mf = motionFactor();   // ümumi hərəkət şkalası (js/motion.js): 0 = dayandırılıb
+  S.tm += 0.012 * mf;
   const tm = S.tm, now = performance.now();
-  const ns = NS(), t = now / 1000, dt = Math.min(0.05, (now - (S._last || now)) / 1000); S._last = now;
+  const ns = NS(), dt = Math.min(0.05, (now - (S._last || now)) / 1000); S._last = now;
+  S.tAnim = (S.tAnim ?? now / 1000) + dt * mf; const t = S.tAnim;
 
   S.vpx += (viewportOffset() - (S.vpx || 0)) * Math.min(1, dt * 6);   // оптический центр уходит в свободную от панелей область
 
@@ -471,7 +474,7 @@ export function draw() {
   // орбита: «планеты» вращаются вокруг выбранного узла (скорость затихает при наведении и вращении сферы)
   const orbit = S.mode === "orbit" && !RM;
   S.orbSpeed += ((orbit ? orbitFx.speedTarget() : S.hov || S.rotating || S.panning ? 0.15 : 1) - S.orbSpeed) * Math.min(1, dt * 6);
-  if (orbit) S.orbT += dt * S.orbSpeed * initOrbitState().speed;
+  if (orbit) S.orbT += dt * S.orbSpeed * initOrbitState().speed * mf;
   const T = S.trans, e = T ? easeInOutCubic(clamp((now - T.t0) / T.dur, 0, 1)) : 1;
   // выбранный узел слегка стягивает к себе соседей: GATHER — доля пути (0.16 ≈ «чуть-чуть»).
   // Смещение сглаживается на каждом узле отдельно (n.gx/gy/gz), поэтому при переключении выбора старые соседи
@@ -629,12 +632,15 @@ export function draw() {
     if (n.lvl === "main" && active) {                      // яркое гало и номер урока на главном узле
       const hr = rr * (2.3 + 0.25 * Math.sin(t * 1.6 + n.phase * 6.283));
       const g = ctx.createRadialGradient(px, py, rr * 0.6, px, py, hr);
-      const hc = wl > 0.5 ? "217,119,6" : "245,245,0";   // светлая тема: янтарное гало вместо жёлтого
+      const mentor = n.ltype === "Mentor";
+      const hc = mentor ? (wl > 0.5 ? "124,58,237" : "192,132,252") : wl > 0.5 ? "217,119,6" : "245,245,0";   // Main: жёлтый/янтарь, Mentor: фиолетовый
       g.addColorStop(0, `rgba(${hc},${wl > 0.5 ? 0.3 : 0.38})`); g.addColorStop(1, `rgba(${hc},0)`);
       ctx.globalAlpha = dim * (n.sd * 0.6 + 0.4); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, hr, 0, 6.283); ctx.fill();
       if (n.num != null && rr > 6) {
         ctx.globalAlpha = Math.min(1, dim); ctx.fillStyle = "#050506"; ctx.font = `600 ${Math.max(9, Math.round(rr * 0.95))}px 'JetBrains Mono',monospace`;
-        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("#" + n.num, px, py + 0.5); ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("#" + n.num, px, py + 0.5 - (rr > 11 ? rr * 0.16 : 0));
+        if (rr > 11) { ctx.font = `700 ${Math.max(7, Math.round(rr * 0.32))}px 'JetBrains Mono',monospace`; ctx.fillText(mentor ? "MENTOR" : "MAIN", px, py + rr * 0.5); }
+        ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
       }
       ctx.globalAlpha = 1;
     }
@@ -666,7 +672,7 @@ export function draw() {
     if (!key || (fs && !fs.has(n) && n !== f)) continue;
     if (S.sel && S.sel.nb.length > 40 && n !== S.sel && n !== f && n.sd < 0.45) continue;   // у крупных хабов дальнюю половину кольца не подписываем
     if (n.sx < -20 || n.sx > W + 20 || n.sy < -20 || n.sy > H + 20) continue;
-    items.push({ text: n.lvl === "main" ? (n.label || n.name) : n.name, sub: rel.get(n), x: n.sx, y: n.sy, r: n.sr, alpha: (ok(n) ? 1 : 0.2) * (0.45 + 0.55 * n.sd),
+    items.push({ text: n.lvl === "main" ? (n.label || n.name) : n.name, sub: rel.get(n) || (n.lvl === "main" ? (n.ltype || "Main") : undefined), x: n.sx, y: n.sy, r: n.sr, alpha: (ok(n) ? 1 : 0.2) * (0.45 + 0.55 * n.sd),
       prio: (n === f ? 1e6 : 0) + (n === S.sel ? 1e5 : 0) + (S.hits && S.hits.has(n.id) ? 1e4 : 0) + (n.role === "giant" ? 5e3 : 0) + (n.lvl === "main" ? 8e3 : 0) + n.deg });
   }
   ns.drawLabels(ctx, items, { max: PM ? 220 : 150, size: PM ? 13 : 10, avoid: PM ? [] : panelRects() });   // подписи не залезают под текст боковых панелей

@@ -1,6 +1,6 @@
 // LTC Lab: dərs qovluqları (sol panel), «Dərs oxuyucusu və redaktoru» pəncərəsi, alt mövzuya budaq / dərsə qeyd əlavə etmə,
 // AI ilə əlaqə namizədləri (çekboks təsdiqi), qovşaq redaktəsi/silinməsi və əlaqənin silinməsi. Hamısı canlı: səhifə yenilənmir.
-import { S, $, esc, courseOk, READONLY, fold, hl } from "./state.js";
+import { S, $, esc, courseOk, READONLY, fold, hl, monthThemes, NO_THEME } from "./state.js";
 import { api } from "./api.js";
 import { liveSync, pulsePair } from "./graphlive.js";
 import { render as renderPanel } from "./panels.js";
@@ -20,17 +20,22 @@ export function openMonth(month) {
   const mains = S.N.filter((n) => n.lvl === "main" && n.month === month && (!S.course.ltype || n.ltype === S.course.ltype)).sort((a, b) => (a.num ?? 1e9) - (b.num ?? 1e9) || a.id - b.id);
   const subs = new Map(), notes = new Map();
   for (const n of S.N) { if (n.lvl === "sub" && n.parent) subs.set(n.parent, (subs.get(n.parent) || 0) + 1); else if (n.lvl === "note" && n.parent) notes.set(n.parent, (notes.get(n.parent) || 0) + 1); }
-  const rows = mains.map((n) => {
+  const row = (n) => {
     const yt = n.yt || "";
     return `<div class="mrow" data-open="${n.id}">
       <div class="mr-t"><b>${esc(n.label || n.name)}</b>
         <span class="pill ${n.ltype === "Mentor" ? "mentor" : "mainp"}">${esc(n.ltype || "Main")}</span></div>
       <div class="mr-m m dim"><span>Alt mövzular: <b>${subs.get(n.id) || 0}</b></span><span>Qeydlər: <b>${notes.get(n.id) || 0}</b></span></div>
       <div class="mr-a">${yt ? `<a class="yt sm" href="${esc(yt)}" target="_blank" rel="noopener" data-yt>▶ YouTube</a>` : ""}<button class="eb-btn" data-show="${n.id}">Sferada göstər</button></div></div>`;
-  }).join("");
+  };
+  const groups = new Map();
+  for (const n of mains) { const t = n.theme || NO_THEME; if (!groups.has(t)) groups.set(t, []); groups.get(t).push(n); }
+  const order = [...groups.keys()].sort((a, b) => (a === NO_THEME) - (b === NO_THEME) || Math.min(...groups.get(a).map((x) => x.num ?? 1e9)) - Math.min(...groups.get(b).map((x) => x.num ?? 1e9)));
+  const named = order.filter((t) => t !== NO_THEME).length;
+  const rows = order.map((t) => (named || t !== NO_THEME ? `<div class="mtheme"><span class="mt-n">${esc(t)}</span><em>${groups.get(t).length} dərs</em></div>` : "") + groups.get(t).map(row).join("")).join("");
   const m = modal(`<div class="rd-top"><span class="m dim">Papka</span><div class="rd-actions"><button class="eb-x" data-x>×</button></div></div>
     <h1 class="rd-title">📁 ${esc(monthLabel(month))} — Dərslər siyahısı</h1>
-    <div class="m dim" style="margin-bottom:12px">${mains.length} dərs</div>
+    <div class="m dim" style="margin-bottom:12px">${mains.length} dərs${named ? ` · ${named} mövzu` : ""}</div>
     <div class="mlist">${rows || `<div class="note">Bu ayda hələ dərs yoxdur.</div>`}</div>`, "month");
   m.addEventListener("click", (e) => {
     if (e.target.closest("[data-yt]")) return;
@@ -110,6 +115,7 @@ function editHtml(d, opts = {}) {
       ${field("Dərs növü", `<select class="fld" id="ed-type">${["Main", "Mentor"].map((x) => `<option${x === d.lesson_type ? " selected" : ""}>${x}</option>`).join("")}</select>`)}
       ${field("Tarix", `<input class="fld" id="ed-date" value="${esc(d.date || "")}">`)}
       ${field("YouTube keçidi", `<input class="fld" id="ed-yt" value="${esc(d.youtube_url || "")}" placeholder="https://youtu.be/…">`)}
+      ${field("Mövzu (ayın qrupu)", `<input class="fld" id="ed-theme" list="ed-themes" value="${esc(d.theme || "")}" placeholder="məs. Python-a Giriş" autocomplete="off"><datalist id="ed-themes">${monthThemes(d.month).map((t) => `<option value="${esc(t)}">`).join("")}</datalist>`)}
       ${field("Mövzular (Topics)", `<input class="fld" id="ed-topics" value="${esc(d.topics || "")}">`)}
     </div>
     ${field("Qısa xülasə", `<textarea class="fld" id="ed-sum" rows="2">${esc(d.summary || "")}</textarea>`)}
@@ -125,7 +131,7 @@ function bindEdit(m, d, paint, opts = {}) {
   m.querySelectorAll("[data-sdel]").forEach((b) => (b.onclick = () => { const row = b.closest(".es"); row.classList.toggle("del"); b.textContent = row.classList.contains("del") ? "↩︎" : "🗑️"; }));
   m.querySelector("[data-save]").onclick = async () => {
     const v = (id) => m.querySelector(id).value;
-    const body = { title: v("#ed-title").trim(), month: v("#ed-month"), lesson_type: v("#ed-type"), date: v("#ed-date").trim(), youtube_url: v("#ed-yt").trim(), topics: v("#ed-topics").trim() };
+    const body = { title: v("#ed-title").trim(), month: v("#ed-month"), lesson_type: v("#ed-type"), date: v("#ed-date").trim(), youtube_url: v("#ed-yt").trim(), topics: v("#ed-topics").trim(), theme: v("#ed-theme").trim() };
     const sum = v("#ed-sum").trim(); if (sum !== (d.summary || "").trim()) body.summary = sum;   // dəyişməyibsə mətnə görə avtomatik yenilənsin
     const text = v("#ed-text"), textChanged = text.trim() !== (d.text || "").trim();
     if (textChanged) body.text = text;
