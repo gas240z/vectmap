@@ -373,6 +373,36 @@ def delete_node(eid: int) -> dict:
     return {"deleted": ids}
 
 
+def manual_relation(source_id, target_id, reason: str) -> dict:
+    """Müəllim iki mövcud qovşağı əl ilə birləşdirir: AI çağırılmır (xərc $0.00). Növ — «dərslərarası əlaqə»."""
+    try:
+        a, b = int(source_id), int(target_id)
+    except (TypeError, ValueError):
+        raise Invalid("Qovşaq identifikatoru yanlışdır") from None
+    reason = " ".join((reason or "").split())[:600]
+    if a == b:
+        raise Invalid("Qovşağı özü ilə birləşdirmək olmaz")
+    if not reason:
+        raise Invalid("Əlaqə səbəbini yazın")
+    k = services.DOMAIN["kinds"]["cross_lesson"]
+    with db.pool.connection() as c:
+        rows = {r["id"]: r for r in c.execute("SELECT id, name FROM entities WHERE id = ANY(%s)", ([a, b],)).fetchall()}
+        if a not in rows or b not in rows:
+            raise NotFound("Qovşaqlardan biri tapılmadı")
+        dup = c.execute("SELECT 1 FROM relations WHERE kind='cross_lesson' AND ((src=%s AND dst=%s) OR (src=%s AND dst=%s))", (a, b, b, a)).fetchone()
+        if dup:
+            raise Conflict("Bu iki qovşaq arasında artıq əlaqə mövcuddur")
+        row = c.execute(
+            "INSERT INTO relations(src,dst,kind,label,rlabel,weight,reason,manual) VALUES(%s,%s,'cross_lesson',%s,%s,%s,%s,TRUE) "
+            "ON CONFLICT (src,dst,kind) DO NOTHING RETURNING id",
+            (a, b, k["label"], k["rlabel"], k["weight"], reason)).fetchone()
+        if not row:
+            raise Conflict("Bu iki qovşaq arasında artıq əlaqə mövcuddur")
+    _invalidate()
+    return {"id": row["id"], "a": a, "b": b, "kind": "cross_lesson", "label": k["label"], "rlabel": k["rlabel"], "reason": reason,
+            "manual": True, "a_name": rows[a]["name"], "b_name": rows[b]["name"], "ai_cost": 0.0}
+
+
 def delete_relation(rid: int) -> dict:
     with db.pool.connection() as c:
         r = c.execute("DELETE FROM relations WHERE id=%s RETURNING src, dst, kind", (rid,)).fetchone()

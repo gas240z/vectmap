@@ -21,3 +21,120 @@ html[data-theme=light] #crumbs .cr.cur{color:#4338CA}
 html[data-theme=light] .tab.hot,html[data-theme=light] .tab.on{color:#4338CA}
 html[data-theme=light] #search{border-bottom-color:#94A3B8}
 html[data-theme=light] ::selection{background:#C7D2FE}
+
+/* =====================================================================
+   Yüksək kontrastlı işıqlı rejim: yalnız rəng / fon / haşiyə / kölgə (şriftlərə toxunulmur)
+   ===================================================================== */
+html[data-theme=light]{
+  --bg:#EEF2F6;--g3:#EEF2F6;--bg2:#FFFFFF;
+  --panel:#FFFFFF;--panel2:#F8FAFC;--hov:#EFF6FF;
+  --fg:#0F172A;--fg2:#0F172A;--t1:#1E293B;--t2:#1E293B;--dim:#475569;--dim2:#475569;
+  --l1:#CBD5E1;--l1b:#CBD5E1;--l2:#CBD5E1;--l3:#CBD5E1;--l4:#94A3B8;
+  --y:#2563EB;--y2:#1D4ED8;--ybd:#2563EB;--yg1:rgba(37,99,235,.07);--yg2:rgba(37,99,235,.14);
+  --shd:rgba(15,23,42,.14);
+}
+html[data-theme=light] body,html[data-theme=light]{background:radial-gradient(ellipse at 50% 45%,#F4F7FA 0%,#EEF2F6 60%,#E7ECF2 100%)}
+html[data-theme=light] .sub,html[data-theme=light] .big,html[data-theme=light] .nums b{color:#B45309}
+
+/* --- 1. Modal pəncərələr: vahid ağ fon, aydın haşiyə, yumşaq kölgə --- */
+html[data-theme=light] .em{background:rgba(15,23,42,.42)}
+html[data-theme=light] .em .eb,html[data-theme=light] #lm .box{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;box-shadow:0 20px 48px rgba(15,23,42,.14)}
+html[data-theme=light] #lm{background:rgba(15,23,42,.42)}
+html[data-theme=light] .rd-top{background:#FFFFFF}
+html[data-theme=light] .rd-top .m,html[data-theme=light] .rd-top .dim{color:#475569}
+html[data-theme=light] .eb-x,html[data-theme=light] #lm .x{color:#475569}
+html[data-theme=light] .eb-x:hover,html[data-theme=light] #lm .x:hover{color:#0F172A}
+html[data-theme=light] .rd-title,html[data-theme=light] .rs-sub h3,html[data-theme=light] .mr-t b,html[data-theme=light] #lm h2{color:#0F172A}
+html[data-theme=light] .rd-body,html[data-theme=light] .rd-sum,html[data-theme=light] .md,html[data-theme=light] .md p{color:#1E293B}
+html[data-theme=light] .rd-sum{border-left-color:#2563EB}
+html[data-theme=light] .rd-loading,html[data-theme=light] .mr-m,html[data-theme=light] .em-msg,html[data-theme=light] #lm .sb2,html[data-theme=light] #lm label,html[data-theme=light] #lm .files,html[data-theme=light] #lm .log,html[data-theme=light] #lm .ll small{color:#475569}
+/* iç kartlar: dərslər, alt mövzular, qeydlər, yükləmə zonası */
+html[data-theme=light] .mrow,html[data-theme=light] .rs-sub,html[data-theme=light] .rs-br,html[data-theme=light] .md pre,html[data-theme=light] .em .fld,html[data-theme=light] #lm .drop,html[data-theme=light] #lm input,html[data-theme=light] #lm select,html[data-theme=light] #lm textarea{background:#F8FAFC;border:1px solid #CBD5E1;color:#0F172A}
+html[data-theme=light] .rs-sub{padding:10px 12px 6px;border-radius:10px}
+html[data-theme=light] .rs-br{border-left:3px solid #16A34A;border-radius:0 8px 8px 0}
+html[data-theme=light] .rs-br h4{color:#166534}
+html[data-theme=light] .mrow:hover,html[data-theme=light] #lm .drop:hover,html[data-theme=light] #lm .drop.over{background:#EFF6FF;border-color:#3B82F6;color:#1E3A8A}
+html[data-theme=light] .rd-notes{background:#FFF7ED;border:1px solid #EA580C}
+html[data-theme=light] .rs-note b{color:#9A3412}
+html[data-theme=light] #lm .ll,html[data-theme=light] #lm .tabs2{border-color:#CBD5E1}
+html[data-theme=light] #lm .bar{background:#E2E8F0}
+html[data-theme=light] #lm .msg.err{color:#B91C1C}html[data-theme=light] #lm .msg.ok{color:#166534}
+html[data-theme=light] #lm .tabs2 button{color:#475569}
+html[data-theme=light] #lm .tabs2 button.on{color:#1D4ED8;border-color:#2563EB}
+html[data-theme=light] .chip.lk{background:#F8FAFC;border-color:#94A3B8;color:#0F172A}
+
+/* --- 2. Mətn, bejlər, düymələr --- */
+html[data-theme=light] .pill{background:#F1F5F9;border:1px solid #94A3B8;color:#334155}
+html[data-theme=light] .pill.soft{color:#475569}
+html[data-theme=light] .pill.mainp{background:#DBEAFE;border-color:#1E40AF;color:#1E40AF}
+html[data-theme=light] .pill.mentor{background:#FEF3C7;border-color:#B45309;color:#92400E}
+html[data-theme=light] .eb-btn,html[data-theme=light] #hud button,html[data-theme=light] #adock .ch button,html[data-theme=light] #adock .ch select,html[data-theme=light] #lm .btn.ghost{background:#FFFFFF;border:1px solid #94A3B8;color:#0F172A}
+html[data-theme=light] .eb-btn:hover,html[data-theme=light] #hud button:hover,html[data-theme=light] #adock .ch button:hover,html[data-theme=light] #lm .btn.ghost:hover{background:#F1F5F9;border-color:#475569;color:#0F172A}
+html[data-theme=light] .eb-btn.pri,html[data-theme=light] #lm .btn:not(.ghost):not(.red){background:#2563EB;border-color:#2563EB;color:#FFFFFF}
+html[data-theme=light] .eb-btn.pri:hover{background:#1D4ED8;border-color:#1D4ED8;color:#FFFFFF}
+html[data-theme=light] .eb-btn.red{color:#B91C1C;border-color:#B91C1C}
+/* aktiv filtrlər, seçilmiş vərəqlər */
+html[data-theme=light] .cfo{background:#FFFFFF;border-color:#94A3B8;color:#0F172A}
+html[data-theme=light] .cfo:hover{background:#EFF6FF;border-color:#2563EB}
+html[data-theme=light] .cfo em{color:#475569}
+html[data-theme=light] .cfo.on{background:#2563EB;border-color:#1D4ED8;color:#FFFFFF}
+html[data-theme=light] .cfo.on em{color:#DBEAFE}
+html[data-theme=light] #pills button{background:#FFFFFF;border-color:#94A3B8;color:#1E293B}
+html[data-theme=light] #pills button.on{background:#2563EB;border-color:#1D4ED8;color:#FFFFFF}
+html[data-theme=light] .tab{color:#1E293B;border-top-color:#94A3B8}
+html[data-theme=light] .tab::before,html[data-theme=light] .tab::after{background:#94A3B8}
+html[data-theme=light] .tab i{color:#475569}
+html[data-theme=light] .tab.hot,html[data-theme=light] .tab.on{color:#1D4ED8;border-top-color:#2563EB}
+html[data-theme=light] .tab.hot::before,html[data-theme=light] .tab.hot::after,html[data-theme=light] .tab.on::before,html[data-theme=light] .tab.on::after{background:#2563EB}
+html[data-theme=light] .tab.on{background:#DBEAFE}
+html[data-theme=light] #smode span.on{color:#1D4ED8}
+html[data-theme=light] #crumbs .cr.cur{color:#1D4ED8}
+html[data-theme=light] .ty{color:#1E293B}
+html[data-theme=light] .ty em,html[data-theme=light] .note,html[data-theme=light] #hud #help,html[data-theme=light] #hud .nm span,html[data-theme=light] #nav span,html[data-theme=light] #smode span,html[data-theme=light] #logo small,html[data-theme=light] .dim{color:#475569}
+html[data-theme=light] #nav .on,html[data-theme=light] #hud .nm span.on{color:#0F172A}
+html[data-theme=light] #sig,html[data-theme=light] #sig b{color:#475569}
+html[data-theme=light] #sig b{color:#1D4ED8}
+html[data-theme=light] .ars{background:linear-gradient(180deg,#EFF6FF,#DBEAFE);border-color:#2563EB}
+html[data-theme=light] .ars b{color:#0F172A}html[data-theme=light] .ars span{color:#334155}
+
+/* --- panellər: yan panellər, sağ kart, axtarış, AI çat --- */
+html[data-theme=light] #left,html[data-theme=light] #right{color:#1E293B}
+html[data-theme=light] .glass,html[data-theme=light] #adock{background:rgba(255,255,255,.96);border:1px solid #CBD5E1;box-shadow:0 8px 32px rgba(15,23,42,.10)}
+html[data-theme=light] #right h1,html[data-theme=light] #right .ent-h{color:#0F172A}
+html[data-theme=light] #right .desc,html[data-theme=light] #right .det,html[data-theme=light] #right .pts,html[data-theme=light] #right .ix,html[data-theme=light] #right .ans p{color:#1E293B}
+html[data-theme=light] #right .ix em,html[data-theme=light] #right .facts .row span:first-child{color:#475569}
+html[data-theme=light] #right .fld,html[data-theme=light] #search input{background:#FFFFFF;border-color:#CBD5E1;color:#0F172A}
+html[data-theme=light] #right .fml{background:#F8FAFC;border:1px solid #CBD5E1;color:#0F172A}
+html[data-theme=light] #right .btn,html[data-theme=light] #right .ans button{background:#FFFFFF;border-color:#2563EB;color:#1D4ED8}
+html[data-theme=light] #search{border-bottom:1px solid #94A3B8;background:rgba(255,255,255,.96)}
+html[data-theme=light] #search input::placeholder{color:#475569;opacity:1}
+html[data-theme=light] #adock .ch,html[data-theme=light] #adock #aform{border-color:#CBD5E1}
+html[data-theme=light] #adock #aform textarea{background:#FFFFFF;border-color:#94A3B8;color:#0F172A}
+html[data-theme=light] #adock .am{color:#1E293B}
+html[data-theme=light] #adock .am.user{background:#DBEAFE;border:1px solid #93C5FD;color:#0F172A}
+html[data-theme=light] #adock .am.assistant{background:#F8FAFC;border:1px solid #CBD5E1;color:#1E293B}
+html[data-theme=light] #adock .ch-t b{color:#0F172A}
+html[data-theme=light] #coord,html[data-theme=light] #coord .m,html[data-theme=light] #hud .m{color:#475569}
+html[data-theme=light] #cmenu .cm-box,html[data-theme=light] #cmenu .sub{background:#FFFFFF;border:1px solid #CBD5E1;color:#0F172A}
+
+/* Notion yükləmə pəncərəsi: sarı mətn/fon əvəzinə oxunaqlı rənglər */
+html[data-theme=light] .aipanel{background:#F8FAFC;border:1px solid #CBD5E1}
+html[data-theme=light] .aipt,html[data-theme=light] .aihint{color:#1E293B}
+html[data-theme=light] .aihint{color:#475569}
+html[data-theme=light] .aib{background:#FFFFFF;border-color:#94A3B8;color:#0F172A}
+html[data-theme=light] .aib:hover{background:#F1F5F9}
+html[data-theme=light] .aib.on{background:#2563EB;border-color:#1D4ED8;color:#FFFFFF}
+html[data-theme=light] .aib.local.on{background:#DCFCE7;border-color:#166534;color:#166534}
+html[data-theme=light] #lm .aicost{color:#92400E;opacity:1}
+html[data-theme=light] #lm .usage{color:#166534}
+html[data-theme=light] #lm .aipill{background:#FFFFFF;border-color:#94A3B8}
+html[data-theme=light] #lm .aipill select,html[data-theme=light] #lm .aipill input.amx{color:#0F172A;background:transparent;border-color:#CBD5E1}
+html[data-theme=light] #lm .aipill select option{background:#FFFFFF;color:#0F172A}
+html[data-theme=light] #lm .aierr{background:#FEF2F2;border-color:#B91C1C}
+html[data-theme=light] #lm .aierr b{color:#991B1B}
+html[data-theme=light] #lm .aibtns button{color:#0F172A;border-color:#B91C1C}
+html[data-theme=light] #lm .ll button{background:#FFFFFF;border-color:#B91C1C;color:#B91C1C}
+html[data-theme=light] #lm .drop{border:1.5px dashed #64748B}
+html[data-theme=light] #lm .bar i{background:linear-gradient(90deg,#2563EB,#16A34A)}
+html[data-theme=light] #lm .kd{background:#94A3B8}
+html[data-theme=light] #lm .kd.ok{background:#16A34A;box-shadow:none}

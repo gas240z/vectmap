@@ -114,6 +114,12 @@ function removeNodes(nodes) {
 }
 
 /** opts: {focusId, flashIds: [id…], quiet}. Qaytarır {added, removed, changed, edges}. */
+/** Əl ilə yaradılan əlaqə: iki qovşaqda işıq halqası (kənarın özü liveSync-də böyüyür və 3 impuls göndərir). */
+export function pulsePair(aId, bId) {
+  const a = S.byId.get(aId), b = S.byId.get(bId);
+  if (a && b) live.flash([a, b], { kind: "wave", rings: 2, color: "#ff6bd6" });
+}
+
 export async function liveSync(opts = {}) {
   const [g, stats] = await Promise.all([api.graph(), api.stats().catch(() => null)]);
   const server = new Map(g.nodes.map((d) => [d.id, d]));

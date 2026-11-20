@@ -823,7 +823,7 @@ def recompute_main_cross(c) -> list[dict]:
     ids = [l["id"] for l in mains.values()]
     if not ids:
         return []
-    c.execute("DELETE FROM relations WHERE kind='cross_lesson' AND src = ANY(%s) AND dst = ANY(%s)", (ids, ids))
+    c.execute("DELETE FROM relations WHERE kind='cross_lesson' AND NOT manual AND src = ANY(%s) AND dst = ANY(%s)", (ids, ids))
     rows = c.execute(
         """SELECT s.meta->>'lesson_key' AS ka, t.meta->>'lesson_key' AS kb, s.name AS na, t.name AS nb
            FROM relations r JOIN entities s ON s.id = r.src JOIN entities t ON t.id = r.dst

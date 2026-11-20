@@ -1,5 +1,5 @@
 // Правая панель: обзор / карточка сущности / результаты поиска.
-import { S, $, esc, tv, READONLY } from "./state.js";
+import { S, $, esc, tv, READONLY, hl } from "./state.js";
 import { fanMapHtml } from "./constellation.js";
 import { selection } from "./ai.js";
 
@@ -7,6 +7,7 @@ const code = (n) => `${n.t.slice(0, 3).toUpperCase()}-${String(n.id).padStart(5,
 const typeName = (t) => S.T[t].label;
 
 export function render() {
+  if (S.hooks.presUpdate) S.hooks.presUpdate();
   if (S.sel) return entity(S.sel);
   if (S.lasso) return lassoView();
   if (S.hits) return results();
@@ -39,8 +40,10 @@ function results() {
     const why = r.path_names && r.path_names.length > 1
       ? `<small>${r.path_names.map((p, k) => (k ? `<span class="dim"> →${esc(r.steps[k - 1])}→ </span>` : "") + esc(p)).join("")}</small>`
       : r.summary ? `<small>${esc(r.summary)}</small>` : "";
+    const where = r.lesson ? `<small class="rlsn">↳ ${esc(r.lesson)}</small>` : "";   // подузел → к какому уроку относится
+    const mt = r.match === "text" || r.match === "summary" ? `<small class="rlsn">≈ ${r.match === "text" ? "mətndə tapıldı" : "təsvirdə tapıldı"}</small>` : "";
     return `<div class="res" data-id="${r.id}"><span class="m ty2 tc" style="${tv(S.T[r.type].color)}">${esc(typeName(r.type))}</span>
-      <b>${i + 1}. ${esc(r.name)}</b>${why}<div class="sc"><i style="width:${Math.round(Math.min(1, r.score) * 100)}%"></i></div></div>`;
+      <b class="rtt">${i + 1}. ${hl(r.name, S.query)}</b>${where}${mt}${why}<div class="sc"><i style="width:${Math.round(Math.min(1, r.score) * 100)}%"></i></div></div>`;
   }).join("");
   $("#right").innerHTML = `
   <div class="m dim" style="display:flex;justify-content:space-between"><span>Axtarış / ${mode}</span><span style="cursor:pointer" id="x">Sıfırla ×</span></div>
@@ -112,7 +115,8 @@ function actionsHtml(n) {
   const addLabel = lvl === "main" ? "➕ Dərsə yeni nod / qeyd əlavə et" : lvl === "sub" || lvl === "branch" ? "➕ Bu alt mövzuya budaq əlavə et" : "";
   const teacher = READONLY ? "" : `<div class="tact">
     ${addLabel ? `<button class="tb" data-ta="add">${addLabel}</button>` : ""}
-    ${lvl ? `<button class="tb" data-ta="edit">✏️ Redaktə et</button><button class="tb red" data-ta="del">🗑️ Sil</button>` : ""}</div>`;
+    ${lvl ? `<button class="tb" data-ta="edit">✏️ Redaktə et</button><button class="tb red" data-ta="del">🗑️ Sil</button>` : ""}
+    <button class="tb" data-ta="rel">🔗 Əl ilə əlaqə yarat</button></div><div id="relbox"></div>`;
   return `${teacher}<div class="aiq compact"><div class="m dim aiq-h">Qovşaqla əməliyyatlar</div><div class="aiq-g">${QBTN.map(([k, ic, t]) => `<button data-q="${k}"><b>${ic}</b>${esc(t)}</button>`).join("")}</div></div>`;
 }
 function bindActions(n) {
@@ -120,7 +124,7 @@ function bindActions(n) {
   r.querySelectorAll("[data-ta]").forEach((b) => (b.onclick = () => {
     if (READONLY) return;
     const a = b.dataset.ta;
-    if (a === "add") S.hooks.openAdd(n); else if (a === "edit") S.hooks.openEdit(n); else if (a === "del") S.hooks.removeEntity(n);
+    if (a === "rel") S.hooks.openRel(n, $("#relbox")); else if (a === "add") S.hooks.openAdd(n); else if (a === "edit") S.hooks.openEdit(n); else if (a === "del") S.hooks.removeEntity(n);
   }));
   const rd = r.querySelector("[data-read]");
   if (rd) rd.onclick = () => S.hooks.openReader(+rd.dataset.read);

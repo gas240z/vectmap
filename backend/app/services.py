@@ -29,13 +29,23 @@ def seed_hits(q: str, limit: int = 10, types: list[str] | None = None, floor: fl
     from . import hybrid                     # импорт здесь: hybrid сам импортирует services
     floor = min_similarity() if floor is None else floor
     best: dict[int, float] = {i: s for i, s in vectorstore.search(embed_query(q), limit, types) if s >= floor}
+    direct: dict[int, float] = {}
     try:
-        for i, s in hybrid.get().lexical(q, limit, set(types) if types else None):
+        idx = hybrid.get()
+        for i, s in idx.lexical(q, limit, set(types) if types else None):
             if s >= 0.3:
                 best[i] = max(best.get(i, 0.0), s)
+        # прямой поиск по префиксу/подстроке (pyt → Python, dey → Dəyişənlər): никогда не отбрасывается порогом векторного сходства
+        for i, s, _ in idx.text_search(q, 50, set(types) if types else None):
+            direct[i] = s
+            best[i] = max(best.get(i, 0.0), s)
     except Exception:                        # noqa: BLE001 — лексика бонус: без неё остаётся векторный поиск
         pass
-    return sorted(best.items(), key=lambda kv: -kv[1])[:limit]
+    ranked = sorted(best.items(), key=lambda kv: -kv[1])
+    keep = ranked[:limit]
+    have = {i for i, _ in keep}
+    keep += [(i, best[i]) for i in direct if i not in have][: max(0, 50 - len(keep))]   # все текстовые совпадения остаются в выдаче
+    return sorted(keep, key=lambda kv: -kv[1])
 
 
 # ---------- запись ----------

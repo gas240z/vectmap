@@ -74,6 +74,12 @@
      style — {kind,color,glow,lw,alpha}; o:
        alpha=1, depth=1 (1 — ближний, 0 — дальний), hover=0..1 (плавная анимация), selected=false,
        t — время в секундах (для пульсации), phase — своя фаза узла. */
+  const LIGHT_LVL = {
+    main:   { fill: "#D97706", line: "#78350F", halo: "rgba(217,119,6,.55)", blur: 10 },
+    sub:    { fill: "#0284C7", line: "#075985", halo: "rgba(2,132,199,.40)", blur: 6 },
+    branch: { fill: "#2563EB", line: "#1E3A8A", halo: "rgba(37,99,235,.40)", blur: 6 },
+    note:   { fill: "#EA580C", line: "#9A3412", halo: "rgba(234,88,12,.40)", blur: 6 },
+  };
   function drawNode(ctx, style, x, y, r, o) {
     o = o || {};
     const depth = o.depth == null ? 1 : o.depth, hover = o.hover || 0;
@@ -86,8 +92,10 @@
       a = Math.max(o.alpha == null ? 1 : o.alpha, o.floor || 0) * (0.82 + 0.18 * depth);   // floor: дальние/неактивные узлы не тоньше ~50%
       r = Math.max(r, style.kind === "ring" ? 3.2 : 2.2);
       const k = style.kind, inact = !!o.inactive;
-      ctx.globalAlpha = a; ctx.shadowColor = "rgba(15,23,42,.30)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.2;
-      ctx.fillStyle = inact ? "#E2E8F0" : col; ctx.strokeStyle = inact ? "#94A3B8" : "#FFFFFF"; ctx.lineWidth = inact ? 1.2 : 1.5;
+      // уровни урока: main — янтарь с тёмным контуром и ореолом, sub/branch — синий, note — терракотовый; остальные узлы — по своей роли
+      const LV = !inact && o.lvl ? LIGHT_LVL[o.lvl] : null;
+      ctx.globalAlpha = a; ctx.shadowColor = LV ? LV.halo : "rgba(15,23,42,.30)"; ctx.shadowBlur = LV ? LV.blur : 5; ctx.shadowOffsetY = LV ? 0 : 1.2;
+      ctx.fillStyle = inact ? "#E2E8F0" : LV ? LV.fill : col; ctx.strokeStyle = inact ? "#94A3B8" : LV ? LV.line : "#FFFFFF"; ctx.lineWidth = inact ? 1.2 : LV ? 1.7 : 1.5;
       ctx.beginPath();
       if (k === "diamond") { ctx.moveTo(x, y - r * 1.15); ctx.lineTo(x + r * 1.15, y); ctx.lineTo(x, y + r * 1.15); ctx.lineTo(x - r * 1.15, y); ctx.closePath(); }
       else ctx.arc(x, y, r, 0, TAU);
@@ -250,8 +258,9 @@
       if (hit) continue;
       placed.push(box); shown++;
       ctx.globalAlpha = it.alpha == null ? 1 : it.alpha;
+      if (T.haloA > 0.02) { ctx.save(); ctx.lineJoin = "round"; ctx.lineWidth = 3.4; ctx.strokeStyle = `rgba(255,255,255,${T.haloA})`; ctx.strokeText(txt, x, y); ctx.restore(); }   // светлая тема: подложка под текстом
       ctx.fillText(txt, x, y);
-      if (sub) { ctx.save(); ctx.font = `400 9px ${MONO}`; ctx.fillStyle = T.sub; ctx.fillText(sub, x, y + 12); ctx.restore(); }
+      if (sub) { ctx.save(); ctx.font = `400 9px ${MONO}`; if (T.haloA > 0.02) { ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = `rgba(255,255,255,${T.haloA})`; ctx.strokeText(sub, x, y + 12); } ctx.fillStyle = T.sub; ctx.fillText(sub, x, y + 12); ctx.restore(); }
     }
     ctx.restore();
     return shown;
@@ -259,6 +268,7 @@
   // Подпись при наведении: всегда рисуется, поверх остальных
   function drawHoverLabel(ctx, text, x, y, color) {
     ctx.save(); ctx.font = `500 10px ${MONO}`; ctx.textBaseline = "middle"; ctx.fillStyle = color || T.fg; ctx.globalAlpha = 1;
+    if (T.haloA > 0.02) { ctx.lineJoin = "round"; ctx.lineWidth = 3.4; ctx.strokeStyle = `rgba(255,255,255,${T.haloA})`; ctx.strokeText(String(text).toUpperCase(), x + 8, y + 8); }
     ctx.fillText(String(text).toUpperCase(), x + 8, y + 8); ctx.restore();
   }
 

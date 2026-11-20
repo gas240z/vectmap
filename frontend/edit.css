@@ -118,3 +118,55 @@ html[data-theme=light] #sig{color:#3a3a42}
 .em .eb-btn,.em .yt,.em .pill,.em .mr-m,.em .mr-m span,.em .rd-meta,.em .ef label,.em .em-msg,.em .chip{font-weight:500}
 .em .eb-btn.pri{font-weight:600}
 .em .rd-body,.em .rd-sum,.em .md{font-weight:400}
+
+/* ---- canlı axtarış: tapılan hissə və dərs yolu ---- */
+.res .rtt b{font-weight:700;color:var(--y);background:var(--yg2);border-radius:3px;padding:0 1px}
+.res small.rlsn{color:var(--t2);margin-top:3px}
+
+/* ---- 🔗 əl ilə əlaqə formu (sağ kartda) ---- */
+#relbox{margin-top:8px}
+.rlf{border:1px solid var(--l3);border-radius:10px;padding:10px 12px 12px;background:var(--panel2);display:flex;flex-direction:column;gap:6px}
+.rlf .fld{width:100%;box-sizing:border-box;background:var(--panel);color:var(--fg);border:1px solid var(--l3);border-radius:8px;padding:7px 9px;outline:0;resize:vertical;font-family:inherit;font-size:12.5px}
+.rlf .fld:focus{border-color:var(--ybd)}
+.rl-list{max-height:190px;overflow:auto;border:1px solid var(--l3);border-radius:8px;background:var(--panel);scrollbar-width:thin}
+.rl-it{padding:6px 9px;font-size:12px;line-height:1.35;cursor:pointer;border-bottom:1px solid var(--l1b)}.rl-it:last-child{border-bottom:0}
+.rl-it:hover{background:var(--hov)}.rl-it b{color:var(--y);font-weight:700}
+.rl-pick{display:flex;align-items:center;gap:6px;border:1px solid var(--ybd);background:var(--yg1);border-radius:8px;padding:6px 8px;font-size:12px}.rl-pick b{flex:1;font-weight:600}
+.rl-tpl{display:flex;flex-wrap:wrap;gap:6px}.rl-tpl .chip{cursor:pointer;border:1px solid var(--l3);background:var(--panel);color:var(--t1);border-radius:999px;padding:4px 10px;font-size:11px;font-family:inherit}
+.rl-tpl .chip:hover{border-color:var(--ybd);color:var(--y)}
+.rl-go{display:flex;align-items:center;gap:10px;margin-top:4px}
+.tb.pri{background:var(--y);border-color:var(--y);color:#050506;font-weight:600}
+html[data-theme=light] .tb.pri{color:#fff}
+html.student #relbox,html.student [data-ta=rel]{display:none!important}
+
+/* ---- 🖥️ Təqdimat rejimi (proyektor) ---- */
+#nav #pres{cursor:pointer;color:var(--t1);border:1px solid var(--l3);border-radius:99px;padding:4px 11px;letter-spacing:.06em}
+#nav #pres:hover{border-color:var(--ybd);color:var(--y)}
+#pres-exit,#pres-card{display:none}
+body.presentation-mode #pres-exit{display:block;position:fixed;right:20px;top:16px;z-index:60;border:1px solid var(--l4);background:var(--panel);color:var(--fg);padding:8px 14px;border-radius:99px;cursor:pointer;letter-spacing:.06em;box-shadow:0 6px 22px var(--shd);animation:presin .4s ease both}
+body.presentation-mode #pres-exit:hover{border-color:var(--er);color:var(--er)}
+@keyframes presin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+body.presentation-mode #logo,body.presentation-mode #nav,body.presentation-mode #left,body.presentation-mode #right,body.presentation-mode #hud,
+body.presentation-mode #search,body.presentation-mode #pills,body.presentation-mode #orbbtn,body.presentation-mode #chatfab,body.presentation-mode #apill,
+body.presentation-mode #adock,body.presentation-mode #crumbs,body.presentation-mode .foldbtn,body.presentation-mode #zoom,body.presentation-mode #coord,
+body.presentation-mode #vstudio,body.presentation-mode #vig{opacity:0!important;pointer-events:none!important;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
+body.presentation-mode #sig{opacity:.55}
+body.presentation-mode #pres-card.show{display:block;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:min(820px,92vw);max-height:36vh;overflow:auto;z-index:50;
+  padding:14px 18px 12px;border:1px solid var(--l4);border-radius:16px;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 50px var(--shd);animation:presup .35s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:thin}
+@keyframes presup{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#pres-card .pc-x{position:absolute;right:10px;top:6px;border:0;background:none;color:var(--dim);font-size:22px;line-height:1;cursor:pointer}#pres-card .pc-x:hover{color:var(--fg)}
+#pres-card .pc-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-right:28px}
+#pres-card .pc-tag{color:var(--dim)}
+#pres-card .pc-t{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--fg)}
+#pres-card .pc-yt{margin-left:auto;background:#ff2e2e;color:#fff!important;padding:6px 14px;border-radius:99px;text-decoration:none;font-size:12.5px;font-weight:600}
+#pres-card .pc-l{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+#pres-card .pc-r{display:grid;grid-template-columns:minmax(0,38%) 1fr;gap:4px 14px;align-items:baseline;padding:6px 10px;border:1px solid var(--l2);border-radius:10px;background:var(--panel2);cursor:pointer}
+#pres-card .pc-r:hover{border-color:var(--ybd);background:var(--yg1)}
+#pres-card .pc-n{color:var(--y);text-transform:none;letter-spacing:0;font-size:12px}
+#pres-card .pc-w{font-size:13px;color:var(--t1);line-height:1.4}
+#pres-card .pc-none{margin-top:8px;color:var(--dim);text-transform:none;letter-spacing:0}
+html[data-theme=light] #nav #pres{border-color:#94A3B8;color:#1E293B}
+html[data-theme=light] body.presentation-mode #pres-exit{background:#FFFFFF;border-color:#94A3B8;color:#0F172A}
+html[data-theme=light] body.presentation-mode #pres-card.show{background:rgba(255,255,255,.9);border-color:#CBD5E1}
+html[data-theme=light] #pres-card .pc-r{background:#F8FAFC;border-color:#CBD5E1}
+html[data-theme=light] #pres-card .pc-n{color:#1D4ED8}

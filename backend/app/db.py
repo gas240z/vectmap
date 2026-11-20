@@ -101,6 +101,7 @@ def init_schema(dim: int) -> str:
                 UNIQUE (src, dst, kind)
             )"""
         )
+        c.execute("ALTER TABLE relations ADD COLUMN IF NOT EXISTS manual BOOLEAN NOT NULL DEFAULT FALSE")   # müəllimin əl ilə yaratdığı əlaqə (yenidən hesablamada silinmir)
         c.execute("ALTER TABLE relations ADD COLUMN IF NOT EXISTS reason TEXT NOT NULL DEFAULT ''")   # почему узлы связаны (рус./az)
         c.execute("CREATE INDEX IF NOT EXISTS entities_lesson_idx ON entities ((meta->>'lesson_key'))")
         c.execute("CREATE INDEX IF NOT EXISTS relations_src_idx ON relations(src)")

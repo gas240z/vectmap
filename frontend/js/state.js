@@ -58,5 +58,21 @@ export function courseOk(n) {
 
 // светлый вариант цвета (кэш) и CSS-переменные для цветов типов: см. .tc/.tbg/.tbd в app.css
 const _lc = new Map();
+// «Dəyişənlər» == «deyisenler»: та же нормализация, что на бэкенде (textutil.fold), 1 символ → 1 символ, поэтому индексы совпадают
+const _AZF = { "ə": "e", "Ə": "e", "ı": "i", "İ": "i", "I": "i", "ö": "o", "Ö": "o", "ü": "u", "Ü": "u", "ğ": "g", "Ğ": "g", "ş": "s", "Ş": "s", "ç": "c", "Ç": "c", "ё": "е", "Ё": "е" };
+export const fold = (s) => String(s || "").replace(/[əƏıİIöÖüÜğĞşŞçÇёЁ]/g, (c) => _AZF[c]).toLowerCase();
+/** выделяет совпавшую часть названия: <b>Pyt</b>hon-a Giriş (без учёта регистра и диакритики) */
+export function hl(text, q) {
+  const t = String(text || ""), f = fold(t), qs = fold(q).split(/\s+/).filter((x) => x.length >= 2);
+  if (!qs.length || f.length !== t.length) return esc(t);
+  const mark = new Array(t.length).fill(false);
+  for (const w of qs) { let i = f.indexOf(w); while (i >= 0) { for (let k = i; k < i + w.length; k++) mark[k] = true; i = f.indexOf(w, i + w.length); } }
+  let out = "", open = false;
+  for (let i = 0; i < t.length; i++) {
+    if (mark[i] && !open) { out += "<b>"; open = true; } else if (!mark[i] && open) { out += "</b>"; open = false; }
+    out += esc(t[i]);
+  }
+  return out + (open ? "</b>" : "");
+}
 export const lightOf = (c) => { let v = _lc.get(c); if (!v) _lc.set(c, (v = window.NodeStyle.toLight(c))); return v; };
 export const tv = (c) => `--td:${c};--tl:${lightOf(c)}`;

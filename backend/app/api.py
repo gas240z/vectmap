@@ -120,7 +120,25 @@ def search(
     with db.pool.connection() as c:
         rows = {r["id"]: r for r in c.execute(
             "SELECT id, type, name, summary FROM entities WHERE id = ANY(%s)", ([i for i, _ in hits],)).fetchall()}
-    return {"query": q, "results": [{**rows[i], "score": round(s, 4)} for i, s in hits if i in rows]}
+    from . import hybrid
+    try:
+        idx = hybrid.get()
+        direct = {i: w for i, _, w in idx.text_search(q, 50, set(type) if type else None)}
+    except Exception:                       # noqa: BLE001
+        idx, direct = None, {}
+    out = []
+    for i, s in hits:
+        if i not in rows:
+            continue
+        x = {**rows[i], "score": round(s, 4)}
+        if idx is not None and i in idx.tx:
+            t = idx.tx[i]
+            if t["level"] and t["level"] != "main":               # подузел/ветка/заметка → к какому уроку относится
+                x["lesson"] = idx.lesson_of.get(t["lkey"]) or t["title"] or ""
+        if i in direct:
+            x["match"] = direct[i]
+        out.append(x)
+    return {"query": q, "results": out}
 
 
 @router.get("/associate")
@@ -430,6 +448,19 @@ def node_link_candidates(body: CandidatesIn):
     """Yeni əlavəni digər dərslərlə müqayisə edir və namizəd əlaqələr qaytarır. Bazaya heç nə yazılmır."""
     from . import course_edit
     return _ce(course_edit.link_candidates, body.model_dump())
+
+
+class ManualRelIn(BaseModel):
+    source_id: int | str
+    target_id: int | str
+    reason: str = Field("", max_length=600)
+
+
+@router.post("/relations/manual", status_code=201)
+def relation_manual(body: ManualRelIn):
+    """🔗 Əl ilə əlaqə: iki mövcud qovşağı müəllimin səbəbi ilə birləşdirir (PostgreSQL, AI xərci $0.00)."""
+    from . import course_edit
+    return _ce(course_edit.manual_relation, body.source_id, body.target_id, body.reason)
 
 
 @router.delete("/relations/{relation_id}")

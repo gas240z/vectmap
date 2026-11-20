@@ -1,8 +1,9 @@
 // LTC Lab: dərs qovluqları (sol panel), «Dərs oxuyucusu və redaktoru» pəncərəsi, alt mövzuya budaq / dərsə qeyd əlavə etmə,
 // AI ilə əlaqə namizədləri (çekboks təsdiqi), qovşaq redaktəsi/silinməsi və əlaqənin silinməsi. Hamısı canlı: səhifə yenilənmir.
-import { S, $, esc, courseOk, READONLY } from "./state.js";
+import { S, $, esc, courseOk, READONLY, fold, hl } from "./state.js";
 import { api } from "./api.js";
-import { liveSync } from "./graphlive.js";
+import { liveSync, pulsePair } from "./graphlive.js";
+import { render as renderPanel } from "./panels.js";
 import { renderMd } from "./md.js";
 import { mountSelector, lessonAi, fmtUsd, fmtTok, loadAI, AI } from "./ai.js";
 import { renderFilters } from "./lessons.js";
@@ -243,6 +244,67 @@ async function delRelation(id) {
   try { await api.deleteRelation(id); await liveSync(); } catch (e) { alert(String(e.message || e)); }
 }
 
+// ------------------------------------------------------------------------------------------------ 🔗 əl ilə əlaqə (AI xərci $0.00)
+const REASONS = ["Əsas baza → Davamı", "Praktiki tətbiq", "Oxşar məntiq"];
+function lessonOf(n) { let p = n, k = 0; while (p && p.lvl && p.lvl !== "main" && p.parent && k++ < 6) p = S.byId.get(p.parent); return p && p.lvl === "main" ? p : null; }
+const lessonTag = (m) => (m.num != null ? `#${m.num} Lesson` : (m.label || m.name).slice(0, 16));
+const LVL_AZ = { sub: "Alt mövzu", branch: "Budaq", note: "Qeyd" };
+function relLabel(n) {
+  if (n.lvl === "main") return { tag: `[${lessonTag(n)}]`, text: n.name.replace(/^#?\d+\s*(Lesson|Test)?\s*[—–-]\s*/i, "") || n.name };
+  const m = lessonOf(n);
+  return { tag: `[${m ? lessonTag(m) : "Qeyd"}${n.lvl ? " → " + (LVL_AZ[n.lvl] || "") : ""}]`, text: n.name };
+}
+export function openRel(n, box) {
+  if (READONLY || !box) return;
+  if (box.dataset.open === String(n.id)) { box.innerHTML = ""; box.dataset.open = ""; return; }   // ikinci klik — formu bağlayır
+  box.dataset.open = String(n.id);
+  let target = null;
+  box.innerHTML = `<div class="rlf">
+    <div class="m dim">Hədəf qovşağı seçin</div>
+    <input class="fld" id="rl-q" placeholder="Axtarış: dərs, alt mövzu, qeyd…" autocomplete="off">
+    <div class="rl-list" id="rl-list" hidden></div><div class="rl-pick" id="rl-pick" hidden></div>
+    <div class="m dim" style="margin-top:10px">Əlaqə səbəbi</div>
+    <textarea class="fld" id="rl-why" rows="2" placeholder="Niyə bu iki qovşaq bağlıdır?"></textarea>
+    <div class="rl-tpl">${REASONS.map((r) => `<button type="button" class="chip" data-tpl="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+    <div class="rl-go"><button class="tb pri" id="rl-ok">Əlaqəni yarat</button><span class="m dim">AI xərci: $0.00</span></div>
+    <div class="em-msg" id="rl-msg"></div></div>`;
+  const q = (s) => box.querySelector(s), msgEl = q("#rl-msg"), say = (t, k = "") => { msgEl.textContent = t || ""; msgEl.className = "em-msg " + k; };
+  const list = q("#rl-list"), inp = q("#rl-q");
+  function fill() {
+    const f = fold(inp.value.trim());
+    const rows = S.N.filter((x) => x !== n && x.lvl !== undefined && x.t && (x.lvl || x.t === "lesson" || x.t === "topic"))
+      .map((x) => { const l = relLabel(x), nm = fold(l.text + " " + l.tag); const pos = f ? nm.indexOf(f) : 0; return { x, l, pos, starts: f && fold(l.text).startsWith(f) }; })
+      .filter((r) => !f || r.pos >= 0)
+      .sort((a, b) => (b.starts ? 1 : 0) - (a.starts ? 1 : 0) || a.pos - b.pos || (a.x.num ?? 999) - (b.x.num ?? 999)).slice(0, 40);
+    list.innerHTML = rows.map((r) => `<div class="rl-it" data-tid="${r.x.id}"><span class="m dim">${esc(r.l.tag)}</span> ${hl(r.l.text, inp.value)}</div>`).join("") || `<div class="rl-it dim">Heç nə tapılmadı</div>`;
+    list.hidden = false;
+  }
+  inp.oninput = () => { target = null; q("#rl-pick").hidden = true; fill(); };
+  inp.onfocus = fill;
+  list.onclick = (e) => {
+    const it = e.target.closest("[data-tid]"); if (!it) return;
+    target = S.byId.get(+it.dataset.tid); if (!target) return;
+    const l = relLabel(target); inp.value = ""; list.hidden = true;
+    const p = q("#rl-pick"); p.hidden = false; p.innerHTML = `<span class="m dim">${esc(l.tag)}</span> <b>${esc(l.text)}</b> <button class="eb-x" title="Ləğv et">×</button>`;
+    p.querySelector("button").onclick = () => { target = null; p.hidden = true; inp.focus(); fill(); };
+    say("");
+  };
+  box.querySelectorAll("[data-tpl]").forEach((b) => (b.onclick = () => { q("#rl-why").value = b.dataset.tpl; q("#rl-why").focus(); }));
+  q("#rl-ok").onclick = async () => {
+    if (!target) return say("Əvvəlcə hədəf qovşağı seçin", "err");
+    const why = q("#rl-why").value.trim(); if (!why) return say("Əlaqə səbəbini yazın", "err");
+    const btn = q("#rl-ok"); btn.disabled = true; say("Yaradılır…");
+    try {
+      const e = await api.manualRelation({ source_id: String(n.id), target_id: String(target.id), reason: why });
+      await liveSync();
+      pulsePair(e.a, e.b);
+      if (S.sel === n) { try { S.detail = await api.entity(n.id); } catch (_) { /* kart köhnə qalır */ } renderPanel(); }
+      const nb = $("#relbox"); if (nb) { nb.dataset.open = ""; nb.innerHTML = `<div class="em-msg ok">✓ Əlaqə yaradıldı: ${esc(e.a_name)} ↔ ${esc(e.b_name)}</div>`; }
+    } catch (err) { btn.disabled = false; say(String(err.message || err), "err"); }
+  };
+}
+
+S.hooks.openRel = openRel;
 S.hooks.openReader = (id) => openReader(id);
 S.hooks.openMonth = openMonth;
 S.hooks.openEdit = openEdit;

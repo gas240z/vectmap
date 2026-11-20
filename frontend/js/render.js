@@ -56,7 +56,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- тема: цвета canvas между тёмной (L=0) и светлой (L=1) ----------
 const TH_DARK = { bg: [5, 5, 6], fg: [255, 255, 255], label: [207, 207, 212], sub: [138, 138, 144], acc: [245, 245, 0] };
-const TH_LIGHT = { bg: [248, 250, 252], fg: [15, 23, 42], label: [30, 41, 59], sub: [71, 85, 105], acc: [180, 83, 9] };   // чистый светлый фон, графит, янтарный акцент
+const TH_LIGHT = { bg: [238, 242, 246], fg: [15, 23, 42], label: [15, 23, 42], sub: [71, 85, 105], acc: [180, 83, 9] };   // чистый светлый фон, графит, янтарный акцент
 const mixRgb = (a, b, t) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
 function applyTheme(ns, L) {
   if (S._tL === L) return;
@@ -64,6 +64,7 @@ function applyTheme(ns, L) {
   const T = ns.T;
   for (const k of ["bg", "fg", "label", "sub"]) T[k] = mixRgb(TH_DARK[k], TH_LIGHT[k], L);
   T.glowK = 1 - 0.5 * L;
+  T.haloA = 0.88 * L;                                                   // светлая тема: светлая подложка под подписями на холсте
   S.acc = mixRgb(TH_DARK.acc, TH_LIGHT.acc, L);
 }
 const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -120,6 +121,7 @@ export function zoomBy(f) {
 S.vpx = 0;
 function viewportOffset() {
   let w = 0;
+  if (document.body.classList.contains("presentation-mode")) return 0;   // təqdimat: sfera 100% ekranda, mərkəz sürüşmür
   const dock = document.getElementById("adock");
   if (dock && dock.classList.contains("show")) w = dock.offsetWidth;
   else if (S.sel || S.cons) {
@@ -504,6 +506,7 @@ export function draw() {
     if (u >= 1) { th.L = th.to; th.t0 = 0; }
   }
   const L = th.L, wd = 1 - L, wl = L;
+  const PM = document.body.classList.contains("presentation-mode");
   applyTheme(ns, L);
 
   for (const n of N) project(n);
@@ -549,15 +552,17 @@ export function draw() {
     const a = e.a, b = e.b;
     if (!visible(a) || !visible(b) ||
         (a.sx < -50 && b.sx < -50) || (a.sx > W + 50 && b.sx > W + 50) || (a.sy < -50 && b.sy < -50) || (a.sy > H + 50 && b.sy > H + 50)) { e.alpha = 0; continue; }
-    let al = ok(a) && ok(b) ? e.base : 0.025, lw = e.w0;
+    let al = ok(a) && ok(b) ? e.base : 0.025, lw = e.w0, hiL = e.kind === "cross_lesson";
     if (centers) {
       const on = centers.has(a) || centers.has(b);
+      if (on) hiL = true;
       al = on ? (e.kind === "cross_lesson" ? 0.95 : 0.9) : e.base * (cons ? 0.15 - 0.1 * cons.k : 0.15); if (on) lw = Math.max(lw, 1.2);   // остальное до ~15%
       // второй уровень: рёбра соседей к их соседям — тонко и тускло, чтобы было видно, куда ветвится дальше
       if (!on && sel2 && ((fs.has(a) && sel2.has(b)) || (fs.has(b) && sel2.has(a)))) { al = 0.3; lw = 0.7; }
     }
-    if (S.pathEdges && S.pathEdges.has(e.key)) { al = 0.95; lw = 1.8; }
+    if (S.pathEdges && S.pathEdges.has(e.key)) { al = 0.95; lw = 1.8; hiL = true; }
     al *= 0.55 + 0.45 * ((a.sd + b.sd) / 2);
+    if (PM && e.kind === "cross_lesson") { al = Math.min(1, al * 1.6 + 0.18); lw = Math.max(lw, 1.5); }   // təqdimat: dərslərarası əlaqələr parlaq
     if (al < 0.03 && !S.intro) { e.alpha = 0; continue; }   // почти невидимое не рисуем (заметно экономит заливку)
     if (S.intro) {                                // рёбра прорастают от хаба: e.gr — доля пути, растёт от конца, ближайшего к хабу
       if (!(e.gr > 0)) { e.alpha = 0; continue; }
@@ -565,14 +570,21 @@ export function draw() {
     }
     if (S.intro && e.flip) { e.ax = b.sx; e.ay = b.sy; e.bx = a.sx; e.by = a.sy; }
     else { e.ax = a.sx; e.ay = a.sy; e.bx = b.sx; e.by = b.sy; }
-    e.alpha = al; e.width = lw;
+    e.alpha = al; e.width = lw; e.hiL = hiL && al >= 0.5;
     if (e.lf && !live.edge(e, now)) { e.alpha = 0; continue; }   // kənarın böyüməsi / sönməsi
     if (S.mode === "orbit" && !S.intro) orbitFx.edge(e);   // форма/толщина связей по теме орбиты
     vis.push(e);
   }
   // тёмная тема: аддитивные цвета; светлая: обычное смешивание, цвета темнее, альфа ×1.5. При смене темы — перекрёстное растворение
   if (wd > 0.02) ns.drawEdges(ctx, vis, { mul: wd });
-  if (wl > 0.02) ns.drawEdges(ctx, vis, { additive: false, colorKey: "colorL", mul: wl * 3.75, wmul: 1 + 0.45 * wl, cap: 0.92 });   // светлая тема: связи в ~2.5 раза контрастнее («чертёж»)
+  if (wl > 0.02) {                                // светлая тема: обычные связи — графит ≈0.32, подсвеченные и меж-урочные — насыщенные 0.85–0.95
+    const hiE = [], loE = [];
+    for (const e of vis) { e.colorG = "#1E293B"; e.colorH = e.kind === "cross_lesson" ? "#D97706" : "#2563EB"; (e.hiL ? hiE : loE).push(e); }
+    ns.drawEdges(ctx, loE, { additive: false, colorKey: "colorG", mul: wl * 3.75, wmul: 1 + 0.45 * wl, cap: 0.32 * wl });
+    const keepH = hiE.map((e) => e.alpha); hiE.forEach((e) => { e.alpha = Math.max(0.85, Math.min(0.95, e.alpha)); });
+    ns.drawEdges(ctx, hiE, { additive: false, colorKey: "colorH", mul: wl, wmul: 1 + 0.3 * wl, cap: 0.95 });
+    hiE.forEach((e, i) => { e.alpha = keepH[i]; });
+  }
   if (rich && !centers && !S.intro && wd > 0.02) {   // широкий слабый проход по рёбрам гигантов: веера «светятся» (только в тёмной теме)
     const hubs = vis.filter((e) => e.hub), keep = hubs.map((e) => [e.alpha, e.width]);
     hubs.forEach((e) => { e.alpha *= 0.2; e.width = 3.4; });
@@ -610,14 +622,15 @@ export function draw() {
     n.hv = (n.hv || 0) + ((n === S.hov ? 1 : 0) - (n.hv || 0)) * Math.min(1, dt / 0.15);   // hover: +25% за 150 мс
     const dim = (fs && !fs.has(n) ? (cons ? 1 - 0.85 * cons.k : sel2 && sel2.has(n) ? 0.5 : S.mode === "orbit" ? 0.3 : 0.12) : 1) * (n.ia ?? 1);   // в орбите дальние оболочки видны
     // не прошедшие фильтр/поиск — серые пустые кольца («неактивные»), прошедшие — по своей роли
-    const rr = active ? r : Math.min(r, 4.5), o = { alpha: dim, depth: n.sd, hover: n.hv, selected: n === S.sel, t, phase: n.phase };
+    const rr = active ? r : Math.min(r, 4.5), o = { lvl: n.lvl, alpha: dim, depth: n.sd, hover: n.hv, selected: n === S.sel, t, phase: n.phase };
     // при смене темы узел рисуется дважды: тёмным и светлым стилем с весами (1−L) и L
     if (wd > 0.02) { o.alpha = dim * wd; ns.drawNode(ctx, active ? n.style : S.inactiveStyle, px, py, rr, o); }
     if (wl > 0.02) { o.alpha = dim * wl; o.light = true; o.inactive = !active; o.floor = (cons ? 0.5 - 0.38 * cons.k : 0.5) * wl * (n.ia ?? 1); ns.drawNode(ctx, active ? n.styleL : S.inactiveStyleL, px, py, rr, o); o.light = false; o.inactive = false; o.floor = 0; }
     if (n.lvl === "main" && active) {                      // яркое гало и номер урока на главном узле
       const hr = rr * (2.3 + 0.25 * Math.sin(t * 1.6 + n.phase * 6.283));
       const g = ctx.createRadialGradient(px, py, rr * 0.6, px, py, hr);
-      g.addColorStop(0, "rgba(245,245,0,.38)"); g.addColorStop(1, "rgba(245,245,0,0)");
+      const hc = wl > 0.5 ? "217,119,6" : "245,245,0";   // светлая тема: янтарное гало вместо жёлтого
+      g.addColorStop(0, `rgba(${hc},${wl > 0.5 ? 0.3 : 0.38})`); g.addColorStop(1, `rgba(${hc},0)`);
       ctx.globalAlpha = dim * (n.sd * 0.6 + 0.4); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, hr, 0, 6.283); ctx.fill();
       if (n.num != null && rr > 6) {
         ctx.globalAlpha = Math.min(1, dim); ctx.fillStyle = "#050506"; ctx.font = `600 ${Math.max(9, Math.round(rr * 0.95))}px 'JetBrains Mono',monospace`;
@@ -656,7 +669,7 @@ export function draw() {
     items.push({ text: n.lvl === "main" ? (n.label || n.name) : n.name, sub: rel.get(n), x: n.sx, y: n.sy, r: n.sr, alpha: (ok(n) ? 1 : 0.2) * (0.45 + 0.55 * n.sd),
       prio: (n === f ? 1e6 : 0) + (n === S.sel ? 1e5 : 0) + (S.hits && S.hits.has(n.id) ? 1e4 : 0) + (n.role === "giant" ? 5e3 : 0) + (n.lvl === "main" ? 8e3 : 0) + n.deg });
   }
-  ns.drawLabels(ctx, items, { max: 150, avoid: panelRects() });   // подписи не залезают под текст боковых панелей
+  ns.drawLabels(ctx, items, { max: PM ? 220 : 150, size: PM ? 13 : 10, avoid: PM ? [] : panelRects() });   // подписи не залезают под текст боковых панелей
   if (cons) consBadges(ctx, cons, L);                                // бейджи типа связи на дугах
 
   // контур лассо

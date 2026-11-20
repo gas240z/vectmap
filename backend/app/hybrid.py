@@ -87,6 +87,7 @@ class Index:
             rows = c.execute("SELECT id, type, name, summary, meta, embedding::text AS e FROM entities ORDER BY id").fetchall()
             rels = c.execute("SELECT src, dst, kind FROM relations").fetchall()
         self.docs: dict[int, Doc] = {}
+        self.tx: dict[int, dict] = {}                      # нормализованные поля для префиксного/подстрочного поиска
         vecs = {}
         for r in rows:
             m = r["meta"] or {}
@@ -99,6 +100,10 @@ class Index:
             for t in name_tok:
                 tf[t] += 3                                       # слова названия весят втрое
             surface = textutil.surface_map(f"{r['name']} {body}")
+            full = " ".join(str(x) for x in (m.get("source_text"), m.get("content"), m.get("topics"), body) if x)
+            self.tx[r["id"]] = {"name": textutil.fold(r["name"]), "sum": textutil.fold(r["summary"] or ""),
+                                "body": textutil.fold(full[:60000]), "lkey": m.get("lesson_key"), "level": m.get("node_level"),
+                                "title": m.get("title")}
             self.docs[r["id"]] = Doc(r["id"], r["type"], r["name"], tf, sum(tf.values()), set(name_tok),
                                      trigrams(f"{r['name']} {r['summary'] or ''}"[:420]), formula_tokens(m),
                                      (m.get("kind") if isinstance(m.get("kind"), str) else None), m.get("lens"), surface)
@@ -124,6 +129,10 @@ class Index:
                 continue
             self.nb[r["src"]].add(r["dst"]); self.nb[r["dst"]].add(r["src"])
         self.floor = max(0.05, min(0.6, services.min_similarity()))
+        self.lesson_of: dict[str, str] = {}                # lesson_key -> название урока (для подузлов/заметок)
+        for i, t in self.tx.items():
+            if t["lkey"] and t["level"] in (None, "main") and self.docs[i].type == "lesson":
+                self.lesson_of[t["lkey"]] = self.docs[i].name
 
     def _bm25(self, d: Doc) -> dict[str, float]:
         out = {}
@@ -220,6 +229,37 @@ class Index:
         top = max(v for _, v in scored) or 1.0
         scored.sort(key=lambda x: -x[1])
         return [(i, round(min(1.0, v / top) * 0.95, 4)) for i, v in scored[:k]]
+
+    def text_search(self, q: str, k: int = 50, types: set[str] | None = None) -> list[tuple[int, float, str]]:
+        """Прямой префиксный/подстрочный поиск без регистра и диакритики (ə→e, ı→i, ö→o, ü→u, ğ→g, ş→s, ç→c).
+        Баллы: 0.98 — начало названия или любого слова названия; 0.85 — подстрока в названии; 0.70 — в описании/тексте/примечаниях.
+        Возвращает [(id, балл, где_найдено)]. Не зависит от порога векторного сходства."""
+        qf = " ".join(textutil.fold(q).split())
+        if len(qf) < 2:
+            return []
+        words = qf.split()
+        out: list[tuple[int, float, str]] = []
+        for i, t in self.tx.items():
+            d = self.docs[i]
+            if types and d.type not in types:
+                continue
+            name, nw = t["name"], re.split(r"[^a-zа-я0-9+#_]+", t["name"])
+            nw = [w for w in nw if w]
+            if name.startswith(qf) or any(w.startswith(qf) for w in nw) or (len(words) > 1 and all(any(w.startswith(x) for w in nw) for x in words)):
+                s, where = 0.98, "name"
+            elif qf in name or all(x in name for x in words):
+                s, where = 0.85, "name"
+            elif qf in t["sum"]:
+                s, where = 0.72, "summary"
+            elif qf in t["body"] or all(x in t["body"] for x in words):
+                s, where = 0.70, "text"
+            else:
+                continue
+            if t["level"] == "main" or d.type == "lesson":
+                s += 0.01                                   # при равенстве урок выше подтемы
+            out.append((i, round(min(s, 0.99), 4), where))
+        out.sort(key=lambda x: (-x[1], len(self.tx[x[0]]["name"])))
+        return out[:k]
 
     def evidence(self, a: int, b: int) -> str:
         da, db_ = self.docs.get(a), self.docs.get(b)

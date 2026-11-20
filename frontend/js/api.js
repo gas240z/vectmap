@@ -39,6 +39,7 @@ export const api = {
   updateNode: (id, body) => j(`/api/nodes/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   addNode: (body) => j("/api/nodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   linkCandidates: (body) => j("/api/nodes/link-candidates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  manualRelation: (body) => j("/api/relations/manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   deleteRelation: (id) => j(`/api/relations/${id}`, { method: "DELETE" }),
   deleteLesson: (id) => j(`/api/lessons/${id}`, { method: "DELETE" }),
   clearLessons: () => j("/api/lessons/clear", { method: "POST" }),

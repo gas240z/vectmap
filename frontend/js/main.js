@@ -1,4 +1,5 @@
 import { S, $, esc, tv, READONLY } from "./state.js";
+import { initPresentation } from "./presentation.js";
 import { api } from "./api.js";
 import { buildGraph, setMode, fit, MODES, computeBranches } from "./graph.js";
 import { resize, initInput, draw, resetView, zoomBy, focusNode } from "./render.js";
@@ -262,7 +263,8 @@ async function boot() {
   $("#zf").onclick = resetView;       // ◎ = сброс вида
   $("#zs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (_) { /* не поддерживается */ } };
 
-  $("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(runSearch, 250); };
+  initPresentation();
+  $("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(runSearch, 150); };   // canlı axtarış: 150 ms debounce, Enter lazım deyil
   $("#q").onkeydown = (e) => {
     if (e.key === "Enter") { clearTimeout(timer); runSearch().then(() => { if (S.results[0]) { const n = S.byId.get(S.results[0].id); if (n) pick(n); } }); }
     if (e.key === "Escape") { clearSearch(); if (S.lasso) clearLasso(); }
